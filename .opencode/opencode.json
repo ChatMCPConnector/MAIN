@@ -32,6 +32,38 @@
     },
     "opencode": {
       "models": {}
+    },
+    "tokenrouter-free": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "TokenRouter",
+      "options": {
+        "baseURL": "https://api.tokenrouter.com/v1",
+        "apiKey": "{file:~/.config/landscape/tokenrouter.key}"
+      },
+      "models": {
+        "deepseek/deepseek-v4.1-flash-1017-free": {
+          "name": "DeepSeek V4.1 Flash 1017 (free)",
+          "reasoning": true,
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          },
+          "options": {
+            "reasoningEffort": "high"
+          },
+          "variants": {
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "max": {
+              "reasoningEffort": "max"
+            }
+          }
+        }
+      }
     }
   },
   "providers": {

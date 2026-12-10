@@ -66,7 +66,7 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
 - `config/secrets.enc` (+ Manifest): verschlüsseltes Bundle mit
   `pat`, `antigravity-oauth_creds.json`,
   `chatglm-refresh-token`, `env`, `opencode-auth.json`, `rclone.conf`,
-  `freebuff-credentials.json` → landen beim Unlock unter
+  `freebuff-credentials.json`, `tokenrouter.key` → landen beim Unlock unter
   `~/.config/landscape/`, `~/.local/share/opencode/auth.json`, `.env`,
   `~/.config/rclone/` bzw. `~/.config/manicode/` (Freebuff-Login).
 - `./infra/scripts/secrets.sh lock|unlock|status` verwaltet das Bundle.
@@ -102,13 +102,14 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
   deshalb wird der Ambient-Token bevorzugt und ein nicht lesbarer Scope **nicht
   geraten**, sondern mit Fehler abgebrochen (sonst würde der PUT den Scope
   stillschweigend auf ein Repo zurücksetzen).
-- `glm2api` nutzt lokal `local` als Platzhalter. Ein Literalwert bleibt getrackt und steht deshalb hier ausgeschrieben statt als Verweis auf einen gelöschten Audit: **Antigravity** trägt den selbst erzeugten Admin-Key des lokalen Proxys (`127.0.0.1:9878`, nur von `localhost` erreichbar). Frühere externe Provider (`xinjianya`, `tokenrouter`) wurden aus `opencode.json` entfernt.
-- **Keine `{file:...}`-Referenzen mehr:** `opencode.json` verweist seit dem
-  Entfernen der externen Provider (`xinjianya`, `tokenrouter`) auf keine
-  Key-Datei mehr. Das frühere Key-Subsystem (`infra/scripts/keys.sh`, am
-  2026-10-21 entfernt) hatte damit keine Eingabe mehr und ist entfallen —
-  inklusive der Aliase `keys`/`keys-doctor`/`keys-restore` und des
-  Verify-Checks „Key-Dateien OK". `secrets.sh status` prüft weiterhin, ob das
+- `glm2api` nutzt lokal `local` als Platzhalter. Ein Literalwert bleibt getrackt und steht deshalb hier ausgeschrieben statt als Verweis auf einen gelöschten Audit: **Antigravity** trägt den selbst erzeugten Admin-Key des lokalen Proxys (`127.0.0.1:9878`, nur von `localhost` erreichbar).
+- **Genau eine `{file:...}`-Referenz:** `opencode.json` liest den
+  TokenRouter-Key aus `~/.config/landscape/tokenrouter.key`. Die Datei wird von
+  `secrets.sh lock|unlock` mitgepackt/-verteilt; ein fehlender Key bricht den
+  Start nicht ab (V2 ersetzt eine fehlende Datei durch einen leeren String),
+  nur der Provider bleibt unautorisiert. Ein eigenes Key-Subsystem (`keys.sh`)
+  gibt es weiterhin nicht — fuer diese eine Referenz ist es nicht noetig.
+  `secrets.sh status` prüft weiterhin, ob das
   Bundle entschlüsselbar ist; `opencode-version.sh check` liefert einen
   ehrlichen Exit-Code (0 nur, wenn wirklich alles stimmt). Beide sind damit
   als Gate in `verify-codespace.sh` brauchbar, statt nur Text auszugeben.
@@ -127,6 +128,17 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
 |---|---|---|
 | **glm2api** | glm-5.3 | lokal, Port 8001, kein Key |
 | **opencode** | native Free-Modelle (u. a. `deepseek-v4.1-flash-free`, Varianten low/high/max; Rest deaktiviert) | opencode-Account (Free-Modelle ohne Login) |
+| **tokenrouter-free** | `deepseek/deepseek-v4.1-flash-1017-free` (Free-Tier, Varianten low/high/max) | API-Key `~/.config/landscape/tokenrouter.key` per `{file:…}`, liegt im Secrets-Bundle |
+
+- **Der Provider heißt absichtlich `tokenrouter-free`, nicht `tokenrouter`:**
+  models.dev kennt einen Provider `tokenrouter` mit dem kompletten Katalog
+  (~118 Modelle, Pay-as-you-go). Unter dieser ID mischt opencode den ganzen
+  Katalog in den Model-Picker — ein Fehlgriff waere eine kostenpflichtige
+  Anfrage. Die eigene ID hat genau ein Modell. Der Endpoint ist
+  `https://api.tokenrouter.com/v1`, das Modell ist der Free-Tier
+  (`deepseek/deepseek-v4.1-flash-1017-free`, $0/1M). **Key-Pflicht:** der Key
+  darf im TokenRouter-Console **keine IP-Restriction** tragen — sonst antwortet
+  die API `403 IP_NOT_ALLOWED` (live am 2026-12-10 aus dem Codespace gesehen).
 
 - **Antigravity ist kein opencode-Provider mehr** (Entscheidung 2026-12-10): der
   Google-Upstream antwortet nur noch mit `403 SUBSCRIPTION_REQUIRED`, deshalb

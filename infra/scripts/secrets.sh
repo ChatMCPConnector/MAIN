@@ -152,6 +152,8 @@ cmd_lock() {
   [ -s "$HOME/.config/antigravity-oauth-proxy/oauth_creds.json" ] && { cp "$HOME/.config/antigravity-oauth-proxy/oauth_creds.json" "$stage/files/antigravity-oauth_creds.json"; found=1; }
   [ -s "$HOME/.config/landscape/chatglm-refresh-token" ] && { cp "$HOME/.config/landscape/chatglm-refresh-token" "$stage/files/chatglm-refresh-token"; found=1; }
   missing_or_empty "$HOME/.config/landscape/chatglm-refresh-token" && [ -f ".secrets/chatglm-refresh-token" ] && { cp ".secrets/chatglm-refresh-token" "$stage/files/chatglm-refresh-token"; found=1; }
+  # TokenRouter-API-Key: von .opencode/opencode.json per {file:...} referenziert.
+  [ -s "$HOME/.config/landscape/tokenrouter.key" ] && { cp "$HOME/.config/landscape/tokenrouter.key" "$stage/files/tokenrouter.key"; found=1; }
   [ -s "$HOME/.local/share/opencode/auth.json" ] && { cp "$HOME/.local/share/opencode/auth.json" "$stage/files/opencode-auth.json"; found=1; }
   [ -s "$HOME/.config/rclone/rclone.conf" ] && { cp "$HOME/.config/rclone/rclone.conf" "$stage/files/rclone.conf"; found=1; }
   # Freebuff-CLI-Login (Account-Token + Fingerprint). Ohne das ist freebuff in
@@ -205,6 +207,10 @@ cmd_unlock() {
   if [ -f "$stage/files/chatglm-refresh-token" ] && missing_or_empty "$HOME/.config/landscape/chatglm-refresh-token"; then
     mkdir -p "$HOME/.config/landscape" && cp "$stage/files/chatglm-refresh-token" "$HOME/.config/landscape/chatglm-refresh-token" && chmod 600 "$HOME/.config/landscape/chatglm-refresh-token"
     echo "    ChatGLM-Refresh-Token wiederhergestellt."
+  fi
+  if [ -f "$stage/files/tokenrouter.key" ] && missing_or_empty "$HOME/.config/landscape/tokenrouter.key"; then
+    mkdir -p "$HOME/.config/landscape" && cp "$stage/files/tokenrouter.key" "$HOME/.config/landscape/tokenrouter.key" && chmod 600 "$HOME/.config/landscape/tokenrouter.key"
+    echo "    TokenRouter-Key wiederhergestellt."
   fi
   if [ -f "$stage/files/antigravity-oauth_creds.json" ] && missing_or_empty "$HOME/.config/antigravity-oauth-proxy/oauth_creds.json"; then
     mkdir -p "$HOME/.config/antigravity-oauth-proxy" && cp "$stage/files/antigravity-oauth_creds.json" "$HOME/.config/antigravity-oauth-proxy/oauth_creds.json" && chmod 600 "$HOME/.config/antigravity-oauth-proxy/oauth_creds.json"
