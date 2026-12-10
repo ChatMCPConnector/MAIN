@@ -138,7 +138,8 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
   `https://api.tokenrouter.com/v1`, das Modell ist der Free-Tier
   (`deepseek/deepseek-v4.1-flash-1017-free`, $0/1M). **Key-Pflicht:** der Key
   darf im TokenRouter-Console **keine IP-Restriction** tragen — sonst antwortet
-  die API `403 IP_NOT_ALLOWED` (live am 2026-12-10 aus dem Codespace gesehen).
+  die API `403 IP_NOT_ALLOWED` (am 2026-12-10 aus dem Codespace reproduziert;
+  nach dem Entfernen der Restriction läuft der Call durch).
 
 - **Antigravity ist kein opencode-Provider mehr** (Entscheidung 2026-12-10): der
   Google-Upstream antwortet nur noch mit `403 SUBSCRIPTION_REQUIRED`, deshalb
