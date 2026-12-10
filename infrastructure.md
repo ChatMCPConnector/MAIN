@@ -374,11 +374,19 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
   genau sie (`opencode.ai/install --version`); weicht die vorhandene Installation
   ab, aktualisiert setup.sh (Vergleich über `opencode-bin`, weil der
   Multi-Client-Wrapper `opencode` ersetzt). **Pin wechseln:**
-  **Aktueller Pin: `2.1.2`** (Stand 2026-10-21; Quelle `.opencode/package.json`,
+  **Aktueller Pin: `2.5.1`** (Stand 2026-12-10; Quelle `.opencode/package.json`,
   Dep `@opencode/cli` + `package-lock.json`) — die einzige Versionszahl im
   Repo. `./infra/scripts/opencode-version.sh bump` (Alias `ocver`) — updated Pin **und**
   Lock in einem Schritt, ein Commit. `ocver check` zeigt Repo-Pin / Lock /
   installiert / Latest und ein Urteil; `ocver latest` nur die neueste Release.
+  **`ocver install` stellt den Wrapper wieder her:** der Upstream-Installer
+  schreibt immer nach `~/.opencode/bin/opencode` — also auf den Wrapper-Pfad.
+  Das Skript erkennt am fehlenden Wrapper-Marker, dass dort das frisch geladene
+  Binary liegt, verschiebt es nach `opencode-bin` und kopiert den Wrapper aus dem
+  Repo zurück. Ohne das verpufft ein Update aus einem bestehenden Codespace.
+  **Der TUI-Befehl `/update` schlägt hier bewusst fehl** (`Could not detect the
+  installation method`), weil die Installation als `opencode-bin` für den Updater
+  nicht erkennbar ist — Updates laufen immer über `ocver bump` + `ocver install`.
   Bewusst **kein** Auto-Tracking: ein automatisch nachgeführter Pin würde bei jedem
   Release das Repo verändern und über den Autosave-Daemon die Historie
   beschreiben. Ein Codespace, ein Build — der laufende Server nutzt bis zum
@@ -386,7 +394,7 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
 
 ### opencode v2 — Vollzogener Cutover (2026-10-21)
 
-- **v2.1.2 ist der aktive Default.** Der Repo-Pin steht auf `2.1.2`
+- **v2.5.1 ist der aktive Default.** Der Repo-Pin steht auf `2.5.1`
   (`@opencode/cli`).
 - **DB-Schema v2:** `session_v2`/`session_message` statt `session`/`message`/`part`.
   Migrierte DBs behalten die v1-Tabellen; neue Sessions schreiben nur v2.

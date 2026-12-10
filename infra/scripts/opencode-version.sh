@@ -137,6 +137,7 @@ cmd_install() {
   local d; d="$(declared_version || true)"
   [ -n "$d" ] || { echo "FEHLER: kein Pin im Repo gefunden."; return 1; }
   local major; major="$(printf '%s\n' "$d" | sed -nE 's/.*v?([0-9]+)\.[0-9]+\..*/\1/p')"
+  local bin_dir="$HOME/.opencode/bin"
   if [ -n "$major" ] && [ "$major" -ge 2 ]; then
     echo "Installiere opencode $d (v2 Repo-Pin) ..."
     curl -fsSL https://opencode.ai/v2/install | bash -s -- --version "$d" \
@@ -146,8 +147,19 @@ cmd_install() {
     curl -fsSL https://opencode.ai/install | bash -s -- --version "$d" \
       || { echo "FEHLER: Install fehlgeschlagen."; return 1; }
   fi
-  [ -f "$HOME/.opencode/bin/opencode-bin" ] \
-    || mv "$HOME/.opencode/bin/opencode" "$HOME/.opencode/bin/opencode-bin" 2>/dev/null || true
+  # Der Installer schreibt IMMER nach $bin_dir/opencode — bei uns liegt dort der
+  # Multi-Client-Wrapper. Liegt dort kein Wrapper, ist es das frisch geladene
+  # Binary und muss nach opencode-bin (sonst ueberschreibt der Wrapper unten das
+  # neue Binary und das Update verpufft). Gilt fuer Erstinstallation UND Update.
+  if [ -f "$bin_dir/opencode" ] && ! grep -q 'opencode system wrapper' "$bin_dir/opencode" 2>/dev/null; then
+    mv -f "$bin_dir/opencode" "$bin_dir/opencode-bin"
+  fi
+  [ -f "$bin_dir/opencode-bin" ] || mv "$bin_dir/opencode" "$bin_dir/opencode-bin" 2>/dev/null || true
+  # Wrapper wiederherstellen (Quelle: Repo) — er ist der Aufrufpfad `opencode`.
+  if [ -f "$bin_dir/opencode-bin" ]; then
+    cp "$REPO_ROOT/infra/scripts/opencode-wrapper.sh" "$bin_dir/opencode"
+    chmod +x "$bin_dir/opencode"
+  fi
   echo "Installiert: $(installed_version || echo unbekannt)"
 }
 
