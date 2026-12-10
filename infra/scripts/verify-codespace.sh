@@ -163,14 +163,48 @@ check_layer chain "glm2api antwortet"        bash -c '
   printf "%s" "$r" | grep -q "\"content\"" || { echo "keine content-Antwort"; exit 1; }
   echo "glm-5.3 liefert Antwort"'
 check_layer chain "antigravity Health"       bash -c 'curl -fsS -m 10 -o /dev/null http://127.0.0.1:9878/v1/models && echo "GET /v1/models ok"'
-check_layer chain "antigravity antwortet"    bash -c '
-  key=$(python3 -c "import json;print(json.load(open(\".opencode/opencode.json\"))[\"provider\"][\"antigravity\"][\"options\"][\"apiKey\"])" 2>/dev/null)
+# Der Proxy bleibt als Dienst im Repo, ist aber kein opencode-Provider mehr. Ein
+# fehlendes Google-Abonnement (403 SUBSCRIPTION_REQUIRED) ist Account-Status,
+# kein Code-Defekt — deshalb SKIP statt FAIL; jeder andere Fehler bleibt rot.
+# Den Admin-Key liest der Check aus EINER Quelle: dem Startskript des Proxys.
+check_antigravity_call() {
+  local key r
+  key="$(sed -nE 's/.*ADMIN_API_KEY="([^"]+)".*/\1/p' "$REPO_ROOT/llm-proxies/antigravity-proxy/scripts/start.sh" | head -1)"
+  if [ -z "$key" ]; then
+    printf '  \033[31mFAIL\033[0m  %-34s %s\n' "antigravity antwortet" "Admin-Key nicht in scripts/start.sh gefunden"
+    FAILED+=("antigravity antwortet"); fail=$((fail+1)); return
+  fi
   printf -v ag_headers "%s\n%s\n" "Content-Type: application/json" "Authorization: Bearer $key"
-  r=$(curl -fsS -m 120 http://127.0.0.1:9878/v1/chat/completions -H @- \
-      -d "{\"model\":\"gemini-3.8-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"say OK\"}],\"max_tokens\":8}" \
-      <<<"$ag_headers")
-  printf "%s" "$r" | grep -q "\"content\"" || { echo "keine content-Antwort"; exit 1; }
-  echo "gemini-3.8-flash liefert Antwort"'
+  # Kein -f: der 403-Body ("SUBSCRIPTION_REQUIRED") muss lesbar bleiben.
+  r="$(curl -sS -m 120 http://127.0.0.1:9878/v1/chat/completions -H @- \
+      -d '{"model":"gemini-3.8-flash","messages":[{"role":"user","content":"say OK"}],"max_tokens":8}' \
+      <<<"$ag_headers" 2>&1)"
+  if printf '%s' "$r" | grep -q '"content"'; then
+    printf '  \033[32mPASS\033[0m  %-34s %s\n' "antigravity antwortet" "gemini-3.8-flash liefert Antwort"
+    pass=$((pass+1))
+  elif printf '%s' "$r" | grep -q 'SUBSCRIPTION_REQUIRED'; then
+    skipt "antigravity antwortet" "Upstream ohne Google-Lizenz (403 SUBSCRIPTION_REQUIRED)"
+  elif printf '%s' "$r" | grep -q 'Error calling GenerateContent'; then
+    # Der Proxy gibt den Upstream-Body nicht weiter; den Grund liefert nur sein Log.
+    # Die Proxy-Logs enthalten ANSI-Farbcodes ("\033[31mERR\033[0m"), deshalb ohne
+    # Leerzeichen greppen und die Codes vor dem Vergleich/Anzeigen entfernen.
+    local reason; reason="$(grep -a 'ERR' /tmp/opencode/antigravity-proxy.log 2>/dev/null | tail -1 | sed -E 's/\x1b\[[0-9;]*m//g')"
+    if printf '%s' "$reason" | grep -q 'SUBSCRIPTION_REQUIRED'; then
+      skipt "antigravity antwortet" "Upstream ohne Google-Lizenz (403 SUBSCRIPTION_REQUIRED)"
+    else
+      printf '  \033[31mFAIL\033[0m  %-34s %s\n' "antigravity antwortet" "$(printf '%s' "${reason:-Error calling GenerateContent}" | cut -c1-70)"
+      FAILED+=("antigravity antwortet"); fail=$((fail+1))
+    fi
+  else
+    printf '  \033[31mFAIL\033[0m  %-34s %s\n' "antigravity antwortet" "$(printf '%s' "$r" | tail -1 | cut -c1-70)"
+    FAILED+=("antigravity antwortet"); fail=$((fail+1))
+  fi
+}
+if [ "$MODE" = "code" ]; then
+  skipt "antigravity antwortet" "uebersprungen (--code: nur Quellcode)"
+else
+  check_antigravity_call
+fi
 
 # Die Quoten-Anzeige macht echte Upstream-Calls. Im --code-Modus gibt es
 # dafür weder Proxy noch Quota — dort bleibt sie leer, statt einen Network-

@@ -388,7 +388,7 @@
       }
     }
   },
-  "model": "glm2api/glm-5.3",
+  "model": "opencode/deepseek-v4.1-flash-free#max",
   "disabled_providers": [
     "github-copilot"
   ],

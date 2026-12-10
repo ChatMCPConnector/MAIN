@@ -47,7 +47,7 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
 ## Enthalten
 
 - Ports 3000/8000 (Apps), 4096 (opencode-Server für Multi-Client), 8001 (glm2api LLM-Proxy), 9878 (antigravity-proxy), 6082/5920 (Browser-VNC, nur lokal)
-- opencode, Default-Modell `glm2api/glm-5.3` (Antigravity ist dort entfernt, der Proxy unter `llm-proxies/` bleibt)
+- opencode, Default-Modell `opencode/deepseek-v4.1-flash-free#max` (Free-Modell, Reasoning-Variante `max`; Antigravity ist dort entfernt, der Proxy unter `llm-proxies/` bleibt)
 - Freebuff CLI: kostenloser, werbefinanzierter Coding-Agent, **ohne
   Versions-Pin** (`freebuff@latest`, Entscheidung 2026-09-27), liegt wie opencode
   ephemer in `$HOME/.local/share/freebuff` (Wrapper `freebuff` im PATH), Login
@@ -121,12 +121,12 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
 
 ## opencode-Konfiguration (`.opencode/`)
 
-Provider (`opencode.json`, Default `glm2api/glm-5.3`):
+Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
 
 | Provider | Modelle | Auth |
 |---|---|---|
 | **glm2api** | glm-5.3 | lokal, Port 8001, kein Key |
-| **opencode** | native Modelle (bis auf Big Pickle deaktiviert) | opencode-Account |
+| **opencode** | native Free-Modelle (u. a. `deepseek-v4.1-flash-free`, Varianten low/high/max; Rest deaktiviert) | opencode-Account (Free-Modelle ohne Login) |
 
 - **Antigravity ist kein opencode-Provider mehr** (Entscheidung 2026-12-10): der
   Google-Upstream antwortet nur noch mit `403 SUBSCRIPTION_REQUIRED`, deshalb
@@ -134,6 +134,10 @@ Provider (`opencode.json`, Default `glm2api/glm-5.3`):
   Sidebar-Quota-Block aus opencode entfernt. Der Code unter
   `llm-proxies/antigravity-proxy/` (Port 9878) bleibt unverändert im Repo und
   laeuft weiter als eigener Dienst — nur opencode nutzt ihn nicht mehr.
+  `make verify` prüft ihn weiter (Health + echter Call): fehlt die Google-Lizenz,
+  meldet der Call-Check **SKIP** mit `403 SUBSCRIPTION_REQUIRED` statt FAIL;
+  jeder andere Fehler bleibt rot. Den Admin-Key liest der Check aus
+  `llm-proxies/antigravity-proxy/scripts/start.sh` (einzige Quelle).
   Rueckweg: Provider-Block aus der Git-Historie zurückholen, Default-Modell
   wieder auf `antigravity/gemini-3.8-flash` setzen.
 
