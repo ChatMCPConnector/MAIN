@@ -47,7 +47,7 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
 ## Enthalten
 
 - Ports 3000/8000 (Apps), 4096 (opencode-Server für Multi-Client), 8001 (glm2api LLM-Proxy), 9878 (antigravity-proxy), 6082/5920 (Browser-VNC, nur lokal)
-- opencode, Default-Modell `antigravity/gemini-3.8-flash` (fest auf high Thinking gemappt)
+- opencode, Default-Modell `glm2api/glm-5.3` (Antigravity ist dort entfernt, der Proxy unter `llm-proxies/` bleibt)
 - Freebuff CLI: kostenloser, werbefinanzierter Coding-Agent, **ohne
   Versions-Pin** (`freebuff@latest`, Entscheidung 2026-09-27), liegt wie opencode
   ephemer in `$HOME/.local/share/freebuff` (Wrapper `freebuff` im PATH), Login
@@ -121,12 +121,21 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
 
 ## opencode-Konfiguration (`.opencode/`)
 
-Provider (`opencode.json`, Default `antigravity/gemini-3.8-flash`):
+Provider (`opencode.json`, Default `glm2api/glm-5.3`):
 
 | Provider | Modelle | Auth |
 |---|---|---|
 | **glm2api** | glm-5.3 | lokal, Port 8001, kein Key |
-| **antigravity** | claude-opus-4-6 (100k Context, Thinking 1k/4k/8k), gemini-3.8-flash (1M, 64k Output, fest auf High-Thinking gemappt) | lokal, Port 9878, Google Cloud Code OAuth |
+| **opencode** | native Modelle (bis auf Big Pickle deaktiviert) | opencode-Account |
+
+- **Antigravity ist kein opencode-Provider mehr** (Entscheidung 2026-12-10): der
+  Google-Upstream antwortet nur noch mit `403 SUBSCRIPTION_REQUIRED`, deshalb
+  wurden `provider.antigravity` (gemini-3.8-flash, claude-opus-4-6) und der
+  Sidebar-Quota-Block aus opencode entfernt. Der Code unter
+  `llm-proxies/antigravity-proxy/` (Port 9878) bleibt unverändert im Repo und
+  laeuft weiter als eigener Dienst — nur opencode nutzt ihn nicht mehr.
+  Rueckweg: Provider-Block aus der Git-Historie zurückholen, Default-Modell
+  wieder auf `antigravity/gemini-3.8-flash` setzen.
 
 - `mcp.opencode-sessions`: Session-Verwaltung direkt auf der SQLite-DB
   (`infra/mcp/opencode-sessions-mcp.js`, zero deps) — list/preview/delete/search,

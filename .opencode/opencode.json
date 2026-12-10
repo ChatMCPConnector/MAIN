@@ -30,67 +30,6 @@
         }
       }
     },
-    "antigravity": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "Antigravity OAuth Proxy",
-      "options": {
-        "baseURL": "http://127.0.0.1:9878/v1",
-        "apiKey": "antigravity-secret-6fe2eaa404e1c91bfa0fec01e74ddcc1"
-      },
-      "models": {
-        "gemini-3.8-flash": {
-          "name": "Gemini 3.8 Flash",
-          "reasoning": true,
-          "options": {
-            "model": "gemini-3.8-flash-high",
-            "reasoningEffort": "high"
-          },
-          "variants": {
-            "low": {
-              "model": "gemini-3.8-flash-low",
-              "reasoningEffort": "low"
-            },
-            "medium": {
-              "model": "gemini-3.8-flash-medium",
-              "reasoningEffort": "medium"
-            },
-            "high": {
-              "model": "gemini-3.8-flash-high",
-              "reasoningEffort": "high"
-            }
-          },
-          "limit": {
-            "context": 1000000,
-            "output": 65536
-          }
-        },
-        "claude-opus-4-6": {
-          "name": "Claude Opus 4.6",
-          "reasoning": true,
-          "options": {
-            "reasoningEffort": "medium"
-          },
-          "variants": {
-            "none": {
-              "reasoningEffort": "none"
-            },
-            "low": {
-              "reasoningEffort": "low"
-            },
-            "medium": {
-              "reasoningEffort": "medium"
-            },
-            "high": {
-              "reasoningEffort": "high"
-            }
-          },
-          "limit": {
-            "context": 100000,
-            "output": 16384
-          }
-        }
-      }
-    },
     "opencode": {
       "models": {}
     }
@@ -449,7 +388,7 @@
       }
     }
   },
-  "model": "antigravity/gemini-3.8-flash",
+  "model": "glm2api/glm-5.3",
   "disabled_providers": [
     "github-copilot"
   ],

@@ -176,7 +176,7 @@ Listet vorhandene Sessions auf, sortiert nach Aktualisierungsdatum (`time_update
     "title": "Bugfix Authentifizierung",
     "directory": "/workspaces/mein-projekt",
     "agent": "build",
-    "model": "antigravity/gemini-3.8-flash",
+    "model": "glm2api/glm-5.3",
     "messages": 14,
     "created": "2026-09-28T10:15:30.000Z",
     "updated": "2026-09-28T11:42:10.000Z",

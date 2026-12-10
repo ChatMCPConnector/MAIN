@@ -7,7 +7,7 @@
 #
 # Aufruf:
 #   ./infra/scripts/opencode-cutover.sh status    # Aktuellen Zustand anzeigen
-#   ./infra/scripts/opencode-cutover.sh v2        # Codespace auf v2.1.2 heben
+#   ./infra/scripts/opencode-cutover.sh v2        # Codespace auf den Repo-Pin heben
 #   ./infra/scripts/opencode-cutover.sh rollback  # Zurueck auf v1.18.32
 set -euo pipefail
 
@@ -86,8 +86,13 @@ cmd_v2() {
   echo "==> 2. v1-Server auf Port 4096 stoppen..."
   bash "$REPO_ROOT/infra/scripts/opencode-server.sh" stop || true
 
-  echo "==> 3. OpenCode v2.1.2 installieren..."
-  curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.1.2
+  # Keine zweite Versionszahl: der Pin steht genau einmal in .opencode/package.json
+  # (AGENTS.md §7). Lesen statt hardcoden, sonst laufen Pin und Cutover auseinander.
+  local pin
+  pin="$(sed -nE 's/.*"(@opencode\/cli|@opencode-ai\/plugin)"[[:space:]]*:[[:space:]]*"([^"]+)".*/\2/p' "$REPO_ROOT/.opencode/package.json" | head -1)"
+  [ -n "$pin" ] || { echo "FEHLER: kein opencode-Pin in .opencode/package.json gefunden." >&2; exit 1; }
+  echo "==> 3. OpenCode v$pin installieren..."
+  curl -fsSL https://opencode.ai/v2/install | bash -s -- --version "$pin"
 
   echo "==> 4. Multi-Client Wrapper aktivieren..."
   if [ -f "$BIN_DIR/opencode" ] && [ ! -f "$BIN_DIR/opencode-bin" ]; then
@@ -106,13 +111,13 @@ cmd_v2() {
   echo "==> 6. Verifikation..."
   local new_v; new_v="$(installed_version)"
   echo "    Installiert: $new_v"
-  if [ "$new_v" != "2.1.2" ]; then
-    echo "    FEHLER: Erwartet 2.1.2, gefunden $new_v" >&2
+  if [ "$new_v" != "$pin" ]; then
+    echo "    FEHLER: Erwartet $pin, gefunden $new_v" >&2
     exit 1
   fi
 
   echo ""
-  echo "ERFOLG: OpenCode v2.1.2 ist aktiv."
+  echo "ERFOLG: OpenCode v$pin ist aktiv."
   echo "Starte die TUI jetzt einfach mit 'opencode'."
 }
 
