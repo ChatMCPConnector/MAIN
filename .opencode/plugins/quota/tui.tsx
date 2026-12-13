@@ -84,9 +84,11 @@ export default Plugin.define({
               <b>Context</b>
             </text>
 
-            <Show when={contextInfo()}>
-              {(info) => {
-                const inf = info()
+            {/* keyed ist Pflicht: ohne keyed übergibt Show nur einen Accessor,
+                `info()` wurde einmal gezogen und der Block fror auf dem Wert
+                beim Session-Öffnen ein (live reproduziert: 11.311 statt 21.1K). */}
+            <Show when={contextInfo()} keyed>
+              {(inf) => {
                 const pct = () => inf.percent ?? 0
                 const bar = () => makeBar(pct(), 30)
                 const tokenStr = () => {
