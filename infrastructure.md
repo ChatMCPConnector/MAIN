@@ -128,7 +128,7 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
 |---|---|---|
 | **glm2api** | glm-5.3 | lokal, Port 8001, kein Key |
 | **opencode** | native Free-Modelle (u. a. `deepseek-v4.1-flash-free`, Varianten low/high/max; Rest deaktiviert) | opencode-Account (Free-Modelle ohne Login) |
-| **tokenrouter-free** | `deepseek/deepseek-v4.1-flash-1017-free` (Free-Tier, Varianten low/high/max) | API-Key `~/.config/landscape/tokenrouter.key` per `{file:…}`, liegt im Secrets-Bundle |
+| **tokenrouter-free** | `deepseek/deepseek-v4.1-flash-1214-free` (Free-Tier, Varianten low/high/max) | API-Key `~/.config/landscape/tokenrouter.key` per `{file:…}`, liegt im Secrets-Bundle |
 
 - **Der Provider heißt absichtlich `tokenrouter-free`, nicht `tokenrouter`:**
   models.dev kennt einen Provider `tokenrouter` mit dem kompletten Katalog
@@ -136,7 +136,7 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
   Katalog in den Model-Picker — ein Fehlgriff waere eine kostenpflichtige
   Anfrage. Die eigene ID hat genau ein Modell. Der Endpoint ist
   `https://api.tokenrouter.com/v1`, das Modell ist der Free-Tier
-  (`deepseek/deepseek-v4.1-flash-1017-free`, $0/1M). **Key-Pflicht:** der Key
+  (`deepseek/deepseek-v4.1-flash-1214-free`, $0/1M). **Key-Pflicht:** der Key
   darf im TokenRouter-Console **keine IP-Restriction** tragen — sonst antwortet
   die API `403 IP_NOT_ALLOWED` (am 2026-12-10 aus dem Codespace reproduziert;
   nach dem Entfernen der Restriction läuft der Call durch).
