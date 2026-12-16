@@ -141,6 +141,9 @@
         "flint-40b-free": {
           "disabled": true
         },
+        "flint-v1.1-free": {
+          "disabled": true
+        },
         "gemini-3-flash": {
           "disabled": true
         },
@@ -276,6 +279,12 @@
         "hy3-preview-free": {
           "disabled": true
         },
+        "hy4-flash-free": {
+          "disabled": true
+        },
+        "iceman-free": {
+          "disabled": true
+        },
         "kimi-k2": {
           "disabled": true
         },
@@ -366,6 +375,9 @@
         "minimax-m3.1-free": {
           "disabled": true
         },
+        "muse-ember-1.1-free": {
+          "disabled": true
+        },
         "muse-spark-1.2": {
           "disabled": true
         },
@@ -409,6 +421,12 @@
           "disabled": true
         },
         "ring-2.6-1t-free": {
+          "disabled": true
+        },
+        "subq-savant-1.4-free": {
+          "disabled": true
+        },
+        "tidepool-alpha-free": {
           "disabled": true
         },
         "trinity-large-preview-free": {
