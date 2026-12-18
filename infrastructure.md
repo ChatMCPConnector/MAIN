@@ -103,14 +103,12 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
   geraten**, sondern mit Fehler abgebrochen (sonst würde der PUT den Scope
   stillschweigend auf ein Repo zurücksetzen).
 - `glm2api` nutzt lokal `local` als Platzhalter. Ein Literalwert bleibt getrackt und steht deshalb hier ausgeschrieben statt als Verweis auf einen gelöschten Audit: **Antigravity** trägt den selbst erzeugten Admin-Key des lokalen Proxys (`127.0.0.1:9878`, nur von `localhost` erreichbar).
-- **Zwei `{file:...}`-Referenzen:** `opencode.json` liest den
-  TokenRouter-Key aus `~/.config/landscape/tokenrouter.key` und den
-  AetherComputee-Key aus `~/.config/landscape/aethercomputee.key`. Die Dateien
-  werden von `secrets.sh lock|unlock` mitgepackt/-verteilt; ein fehlender Key
-  bricht den Start nicht ab (V2 ersetzt eine fehlende Datei durch einen leeren
-  String), nur der Provider bleibt unautorisiert. Ein eigenes Key-Subsystem
-  (`keys.sh`) gibt es weiterhin nicht — fuer diese zwei Referenzen ist es nicht
-  noetig.
+- **Genau eine `{file:...}`-Referenz:** `opencode.json` liest den
+  TokenRouter-Key aus `~/.config/landscape/tokenrouter.key`. Die Datei wird von
+  `secrets.sh lock|unlock` mitgepackt/-verteilt; ein fehlender Key bricht den
+  Start nicht ab (V2 ersetzt eine fehlende Datei durch einen leeren String),
+  nur der Provider bleibt unautorisiert. Ein eigenes Key-Subsystem (`keys.sh`)
+  gibt es weiterhin nicht — fuer diese eine Referenz ist es nicht noetig.
   `secrets.sh status` prüft weiterhin, ob das
   Bundle entschlüsselbar ist; `opencode-version.sh check` liefert einen
   ehrlichen Exit-Code (0 nur, wenn wirklich alles stimmt). Beide sind damit
@@ -131,7 +129,6 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
 | **glm2api** | glm-5.3 | lokal, Port 8001, kein Key |
 | **opencode** | native Free-Modelle (u. a. `deepseek-v4.1-flash-free`, Varianten low/high/max; Rest deaktiviert) | opencode-Account (Free-Modelle ohne Login) |
 | **tokenrouter-free** | `deepseek/deepseek-v4.1-flash-1214-free` (Free-Tier, Varianten low/high/max) | API-Key `~/.config/landscape/tokenrouter.key` per `{file:…}`, liegt im Secrets-Bundle |
-| **aethercomputee** | `claude-fable-5.2` (Free-Tier, 200k Kontext / 128k Output, Varianten low/medium/high) | API-Key `~/.config/landscape/aethercomputee.key` per `{file:…}`, liegt im Secrets-Bundle |
 
 - **Der Provider heißt absichtlich `tokenrouter-free`, nicht `tokenrouter`:**
   models.dev kennt einen Provider `tokenrouter` mit dem kompletten Katalog
@@ -143,17 +140,6 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
   darf im TokenRouter-Console **keine IP-Restriction** tragen — sonst antwortet
   die API `403 IP_NOT_ALLOWED` (am 2026-12-10 aus dem Codespace reproduziert;
   nach dem Entfernen der Restriction läuft der Call durch).
-
-- **AetherComputee** (`https://api.aethercomputee.com/v1`, OpenAI-kompatibel):
-  eigener Provider für `claude-fable-5.2` (live getestet, HTTP 200; Free-Tier
-  teilt sich mit GLM 5.4 einen Frontier-Pool von 1M Tokens/Tag + 1.000
-  Requests/Tag; normale Free-Modelle 5M Tokens/Tag nach manuellem Claim im
-  Dashboard, 5 RPM/5 concurrent). Modell nur als Test/gezielter Einsatz gedacht:
-  200k-Kontextfenster, 128k Output; der Key liegt in
-  `~/.config/landscape/aethercomputee.key` (0600). Fable-Aufrufe können laut
-  Test vereinzelt Stream-Timeouts mit Retry produzieren. Student-Pass (3 Monate
-  Builder, 100M Tokens/Monat) ist im Dashboard per .edu-Verify verfügbar, aber
-  noch nicht aktiviert.
 
 - **Antigravity ist kein opencode-Provider mehr** (Entscheidung 2026-12-10): der
   Google-Upstream antwortet nur noch mit `403 SUBSCRIPTION_REQUIRED`, deshalb

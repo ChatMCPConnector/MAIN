@@ -64,38 +64,6 @@
           }
         }
       }
-    },
-    "aethercomputee": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "AetherComputee",
-      "options": {
-        "baseURL": "https://api.aethercomputee.com/v1",
-        "apiKey": "{file:~/.config/landscape/aethercomputee.key}"
-      },
-      "models": {
-        "claude-fable-5.2": {
-          "name": "Claude Fable 5.2",
-          "reasoning": true,
-          "limit": {
-            "context": 200000,
-            "output": 128000
-          },
-          "options": {
-            "reasoningEffort": "high"
-          },
-          "variants": {
-            "low": {
-              "reasoningEffort": "low"
-            },
-            "medium": {
-              "reasoningEffort": "medium"
-            },
-            "high": {
-              "reasoningEffort": "high"
-            }
-          }
-        }
-      }
     }
   },
   "providers": {
