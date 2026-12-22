@@ -412,7 +412,15 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
   Repo zurück. Ohne das verpufft ein Update aus einem bestehenden Codespace.
   **Der TUI-Befehl `/update` schlägt hier bewusst fehl** (`Could not detect the
   installation method`), weil die Installation als `opencode-bin` für den Updater
-  nicht erkennbar ist — Updates laufen immer über `ocver bump` + `ocver install`.
+  nicht erkennbar ist — und `--method curl` würde den Wrapper-Pfad überschreiben.
+  **Komplett-Update in einem Aufruf:** `ocver update` (bzw.
+  `./infra/scripts/opencode-version.sh update [VERSION]`) bumpt Pin+Lock (ohne
+  VERSION auf die neueste Release), committet+pusht per `save.sh`, installiert und
+  verifiziert am Ende; wiederholbar/idempotent. Es bricht bei unsauberem
+  Arbeitsbaum ab (`save.sh` committet per `git add -A`), pusht VOR der
+  Installation (Session-Abbruch hinterlässt keinen ungepushten Pin) und rollt bei
+  Lock-Fehler zurück. Einzelschritte bleiben `ocver bump` + `ocver install` (z. B.
+  wenn der Baum absichtlich nicht sauber ist).
   Bewusst **kein** Auto-Tracking: ein automatisch nachgeführter Pin würde bei jedem
   Release das Repo verändern und über den Autosave-Daemon die Historie
   beschreiben. Ein Codespace, ein Build — der laufende Server nutzt bis zum

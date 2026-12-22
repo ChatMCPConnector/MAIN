@@ -5,6 +5,13 @@
 #   ./infra/scripts/opencode-version.sh latest         # Neueste Release-Version
 #   ./infra/scripts/opencode-version.sh bump [VERSION] # Pin + Lock auf neue Version
 #   ./infra/scripts/opencode-version.sh install        # Lokales opencode auf den Pin bringen
+#   ./infra/scripts/opencode-version.sh update [VERSION] # Komplett-Update in einem Aufruf
+#
+# update [VERSION]: Pin+Lock bumpen (ohne VERSION auf die neueste Release),
+#   per save.sh committen+pushen, lokal installieren, am Ende pruefen. Bricht
+#   bei unsauberem Arbeitsbaum ab (save.sh macht git add -A). Push laeuft VOR
+#   der Installation, damit ein Session-Abbruch mitten im Update keinen
+#   ungepushten Pin hinterlaesst. Wiederholbar/idempotent.
 #
 # Warum überhaupt ein Skript: opencode installiert den @opencode-ai/plugin-Dep in
 # .opencode/ in SEINER eigenen Version nach. Läuft opencode eine andere Version als
@@ -21,7 +28,8 @@
 #
 # Rückweg eines Bumps: ./infra/scripts/opencode-version.sh bump <vorherige Version>
 set -uo pipefail
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 PKG="$REPO_ROOT/.opencode/package.json"
 LOCK="$REPO_ROOT/.opencode/package-lock.json"
 REPO_SLUG="anomalyco/opencode"
@@ -56,6 +64,41 @@ lock_version() {
   [ -f "$LOCK" ] || return 1
   grep -E -A3 '"node_modules/(@opencode/cli|@opencode-ai/plugin)"' "$LOCK" 2>/dev/null \
     | grep -m1 '"version"' | sed -nE 's/.*"version": "([^"]+)".*/\1/p'
+}
+
+valid_version() {
+  printf '%s\n' "${1:-}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$'
+}
+
+refresh_lock() {
+  if command -v npm >/dev/null 2>&1; then
+    ( cd "$REPO_ROOT/.opencode" && npm install --package-lock-only --ignore-scripts >/dev/null 2>&1 ) \
+      && echo "Lock aktualisiert (via npm; 'license'-Zeilen können verschwinden — kosmetisch)." \
+      || echo "WARN: npm konnte den Lock nicht aktualisieren — 'npm --prefix .opencode install --package-lock-only' manuell."
+  else
+    echo "WARN: npm nicht gefunden — Lock kann nicht aktualisiert werden."
+  fi
+}
+
+set_pin_version() {
+  local target="$1" target_major pkg_name
+  target_major="$(printf '%s\n' "$target" | sed -nE 's/.*v?([0-9]+)\.[0-9]+\..*/\1/p')"
+  pkg_name="@opencode-ai/plugin"
+  if [ -n "$target_major" ] && [ "$target_major" -ge 2 ]; then
+    pkg_name="@opencode/cli"
+  fi
+  # 1) Pin in package.json (Paketname und Version)
+  sed -i -E "s%\"(@opencode/cli|@opencode-ai/plugin)\"[[:space:]]*:[[:space:]]*\"[^\"]+\"%\"$pkg_name\": \"$target\"%" "$PKG" \
+    || { echo "FEHLER: package.json nicht schreibbar."; return 1; }
+  # 2) Lock nachziehen (nur der Lock, kein node_modules-Tausch).
+  #    Bewusst `npm install --package-lock-only` und keine Hand-Edit: nur npm
+  #    berechnet den transitiven Baum korrekt (aendert eine opencode-Version auch
+  #    @ai-sdk/provider o. ae., muss der Lock mitziehen). Nebenwirkung: das
+  #    System-npm (9.x, Node 18) schreibt keine "license"-Felder, der getrackte
+  #    Lock kam aus npm 10+ — der Diff zeigt dann ~8 entfernte license-Zeilen.
+  #    Das ist kosmetisch (Versionen + integrity bleiben identisch) und kehrt
+  #    nicht zurück, solange nicht ein neueres npm den Lock neu schreibt.
+  refresh_lock
 }
 
 cmd_check() {
@@ -102,35 +145,96 @@ cmd_bump() {
     target="${target#v}"
   fi
   target="${target#v}"
+  if ! valid_version "$target"; then
+    echo "FEHLER: ungueltige Version '$target' (erwartet z. B. 2.6.6)."
+    return 1
+  fi
   if [ "$target" = "$cur" ]; then echo "Pin ist bereits $cur — nichts zu tun."; return 0; fi
-  local target_major; target_major="$(printf '%s\n' "$target" | sed -nE 's/.*v?([0-9]+)\.[0-9]+\..*/\1/p')"
-  local pkg_name="@opencode-ai/plugin"
-  if [ -n "$target_major" ] && [ "$target_major" -ge 2 ]; then
-    pkg_name="@opencode/cli"
-  fi
-  # 1) Pin in package.json (Paketname und Version)
-  sed -i -E "s%\"(@opencode/cli|@opencode-ai/plugin)\"[[:space:]]*:[[:space:]]*\"[^\"]+\"%\"$pkg_name\": \"$target\"%" "$PKG" \
-    || { echo "FEHLER: package.json nicht schreibbar."; return 1; }
-  # 2) Lock nachziehen (nur der Lock, kein node_modules-Tausch).
-  #    Bewusst `npm install --package-lock-only` und keine Hand-Edit: nur npm
-  #    berechnet den transitiven Baum korrekt (aendert eine opencode-Version auch
-  #    @ai-sdk/provider o. ae., muss der Lock mitziehen). Nebenwirkung: das
-  #    System-npm (9.x, Node 18) schreibt keine "license"-Felder, der getrackte
-  #    Lock kam aus npm 10+ — der Diff zeigt dann ~8 entfernte license-Zeilen.
-  #    Das ist kosmetisch (Versionen + integrity bleiben identisch) und kehrt
-  #    nicht zurück, solange nicht ein neueres npm den Lock neu schreibt.
-  if command -v npm >/dev/null 2>&1; then
-    ( cd "$REPO_ROOT/.opencode" && npm install --package-lock-only --ignore-scripts >/dev/null 2>&1 ) \
-      && echo "Lock aktualisiert (via npm; 'license'-Zeilen können verschwinden — kosmetisch)." \
-      || echo "WARN: npm konnte den Lock nicht aktualisieren — 'npm --prefix .opencode install --package-lock-only' manuell."
-  fi
-  # 3) opencode selbst nur, wenn ausdrückt gewünscht (brennt Token, kleine Luecke)
+  set_pin_version "$target" || return 1
+  # opencode selbst nur, wenn ausdruecklich gewuenscht (brennt Tokens)
   echo ""
   echo "Pin: $cur -> $target"
   cmd_check || true
   echo ""
   echo "Naechster Schritt: './infra/scripts/save.sh \"chore(opencode): Pin auf $target\"'"
   echo "  (brennt Tokens — im laufenden Codespace erst nach dem Push)"
+}
+
+cmd_update() {
+  local target="${1:-}" cur installed lock
+  cur="$(declared_version || true)"
+  [ -n "$cur" ] || { echo "FEHLER: kein Pin im Repo gefunden."; return 1; }
+  if [ -z "$target" ]; then
+    target="$(latest_version || true)"
+    [ -n "$target" ] || { echo "FEHLER: keine Release-Version ermittelbar (offline?). Aufruf: update <VERSION>"; return 1; }
+  fi
+  target="${target#v}"
+  if ! valid_version "$target"; then
+    echo "FEHLER: ungueltige Version '$target' (erwartet z. B. 2.6.6)."
+    return 1
+  fi
+
+  installed="$(installed_version || true)"
+  lock="$(lock_version || true)"
+  if [ "$target" = "$cur" ] && [ "$installed" = "$cur" ] && [ "$lock" = "$cur" ]; then
+    echo "Bereits aktuell: Pin, Lock und installiertes opencode sind $cur — nichts zu tun."
+    return 0
+  fi
+
+  # save.sh committet den gesamten Index (git add -A). Deshalb darf vor dem
+  # Update nichts Fremdes im Baum liegen (AGENTS.md §5).
+  if [ -n "$(git -C "$REPO_ROOT" status --porcelain)" ]; then
+    echo "FEHLER: Arbeitsbaum ist nicht sauber — save.sh wuerde fremde Aenderungen mitcommitten."
+    git -C "$REPO_ROOT" status -sb
+    echo "Erst fremde/eigene Aenderungen sichern oder wegraeumen, dann erneut: ./infra/scripts/opencode-version.sh update $target"
+    return 1
+  fi
+
+  local major
+  major="$(printf '%s\n' "$target" | sed -nE 's/.*v?([0-9]+)\.[0-9]+\..*/\1/p')"
+
+  if [ "$target" != "$cur" ]; then
+    echo "==> Pin + Lock: $cur -> $target"
+    set_pin_version "$target" || return 1
+    if [ "$(lock_version || true)" != "$target" ]; then
+      echo "FEHLER: Lock steht nicht auf $target — Aenderung wird zurueckgerollt."
+      git -C "$REPO_ROOT" checkout -- .opencode/package.json .opencode/package-lock.json 2>/dev/null || true
+      return 1
+    fi
+    echo "==> Commit + Push (vor der Installation)"
+    if ! bash "$SCRIPT_DIR/save.sh" "chore(opencode): Pin auf $target"; then
+      echo "FEHLER: save.sh fehlgeschlagen — Installation uebersprungen (erst Push reparieren)."
+      echo "        Danach: ./infra/scripts/opencode-version.sh install"
+      return 1
+    fi
+  else
+    echo "==> Pin ist bereits $cur — ziehe Lock/Installation nach"
+    if [ "$lock" != "$cur" ]; then
+      refresh_lock
+      if [ "$(lock_version || true)" != "$cur" ]; then
+        echo "FEHLER: Lock steht nicht auf $cur — konnte nicht nachgezogen werden."
+        return 1
+      fi
+      if ! bash "$SCRIPT_DIR/save.sh" "chore(opencode): Lock auf $cur"; then
+        echo "FEHLER: save.sh fehlgeschlagen — Installation uebersprungen."
+        return 1
+      fi
+    fi
+  fi
+
+  echo "==> Lokales opencode installieren"
+  cmd_install || { echo "FEHLER: Installation fehlgeschlagen."; return 1; }
+  echo "==> Verifizieren"
+  if ! cmd_check; then
+    echo "FEHLER: Pruefung nach Installation nicht gruen."
+    return 1
+  fi
+
+  if [ -n "$major" ] && [ "$major" -ge 2 ]; then
+    echo "Fertig. OpenCode v2 (Managed Service): neue Sessions/TUIs nutzen $target, laufende behalten die alte Version."
+  else
+    echo "Fertig. Hinweis: v1-Server nutzt noch die alte Version — neu starten: ./infra/scripts/opencode-server.sh restart"
+  fi
 }
 
 cmd_install() {
@@ -168,5 +272,6 @@ case "${1:-check}" in
   latest)  latest_version ;;
   bump)    shift; cmd_bump "${1:-}" ;;
   install) cmd_install ;;
-  *) echo "Usage: $0 {check|latest|bump [VERSION]|install}"; exit 1 ;;
+  update)  shift; cmd_update "${1:-}" ;;
+  *) echo "Usage: $0 {check|latest|bump [VERSION]|install|update [VERSION]}"; exit 1 ;;
 esac
