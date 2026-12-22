@@ -458,8 +458,10 @@
   },
   "compaction": {
     "auto": true,
-    "prune": true,
-    "reserved": 2000
+    "keep": {
+      "tokens": 15000
+    },
+    "buffer": 32000
   },
   "agents": {
     "build": {
