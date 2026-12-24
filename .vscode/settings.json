@@ -17,10 +17,6 @@
       "label": "noVNC (Browser)",
       "onAutoForward": "notify"
     },
-    "8001": {
-      "label": "glm2api",
-      "onAutoForward": "silent"
-    },
     "2000": {
       "onAutoForward": "ignore"
     },

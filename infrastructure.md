@@ -22,18 +22,18 @@ Secrets-Modell + Changelog). `AGENTS.md` = Verhaltensregeln für Agenten
 | `.opencode/` | opencode-Config: opencode.json (Provider/MCP), tui.json (v1) |
 | `config/` | secrets.enc (verschlüsseltes Bundle) + Manifest + passphrase (Klartext, bewusst); `opencode-cli.json` = v2-TUI-Config |
 | `infra/` | **Werkzeugkasten:** `scripts/` (save/auth/secrets/ports/browser-*.sh, aliases.sh, config-watchdog.sh, verify-codespace.sh), `mcp/` (opencode-sessions MCP), `docs/` (Reverse-Engineering-Doku) |
-| `llm-proxies/` | LLM-Proxies: **glm2api** (Port 8001, GLM-Haupt-Proxy) + **antigravity-proxy** (CloudCode OAuth; Code bleibt im Repo, aber **kein Autostart/Port-Forwarding mehr** seit 2026-12-24) |
+| `llm-proxies/` | LLM-Proxies: **glm2api** (Port 8001, GLM-Haupt-Proxy) + **antigravity-proxy** (CloudCode OAuth); beide Codes bleiben im Repo, aber **kein Autostart/Port-Forwarding mehr** seit 2026-12-24 |
 
 | `.env` `.runtime/` | GITIGNORED — Klartext-Secrets (.env), Browser-Profil, Runtime (nie committen) |
 
 ## Schnellstart
 
 Codespace bauen → `setup.sh` stellt ALLES automatisch wieder her (Systempakete,
-opencode, uv, Secrets-Unlock, Git-Auth, Freebuff-CLI, Browser-Runtime,
-**glm2api-Proxy inkl. Start** — der Code liegt
-komplett im Repo, es gibt nichts mehr zu klonen; `antigravity-proxy` bleibt nur
-als Code unter `llm-proxies/` (kein Autostart); nur `uv sync` (Python 3.14 +
-Deps, beim ersten Mal ~2-5 Min) + Autostart). Danach:
+opencode, uv, Secrets-Unlock, Git-Auth, Freebuff-CLI, Browser-Runtime, MCP).
+Die LLM-Proxies (`glm2api`, `antigravity-proxy`) liegen komplett als Code unter
+`llm-proxies/` im Repo, werden aber **nicht mehr automatisch gestartet** (manuell:
+`./llm-proxies/rebuild.sh && ./infra/scripts/glm2api.sh start` bzw.
+`llm-proxies/antigravity-proxy/scripts/start.sh`). Danach:
 
 ```bash
 ./infra/scripts/save.sh status                       # Überblick (Repo, Auth, Secrets)
@@ -47,7 +47,7 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
 
 ## Enthalten
 
-- Ports 3000/8000 (Apps), 4096 (opencode-Server für Multi-Client), 8001 (glm2api LLM-Proxy), 6082/5920 (Browser-VNC, nur lokal); `9878` (antigravity-proxy) nur bei manuellem Start — kein Autostart, kein Port-Forwarding mehr
+- Ports 3000/8000 (Apps), 4096 (opencode-Server für Multi-Client), 6082/5920 (Browser-VNC, nur lokal); `8001` (glm2api) und `9878` (antigravity-proxy) nur bei manuellem Start — kein Autostart, kein Port-Forwarding mehr
 - opencode, Default-Modell `opencode/deepseek-v4.1-flash-free#max` (Free-Modell, Reasoning-Variante `max`; Antigravity ist dort entfernt, der Proxy unter `llm-proxies/` bleibt)
 - Freebuff CLI: kostenloser, werbefinanzierter Coding-Agent, **ohne
   Versions-Pin** (`freebuff@latest`, Entscheidung 2026-09-27), liegt wie opencode
@@ -127,7 +127,7 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
 
 | Provider | Modelle | Auth |
 |---|---|---|
-| **glm2api** | glm-5.3 | lokal, Port 8001, kein Key |
+| **glm2api** | glm-5.3 | lokal, Port 8001, kein Key (Proxy nur bei manuellem Start) |
 | **opencode** | native Free-Modelle (u. a. `deepseek-v4.1-flash-free`, Varianten low/high/max; Rest deaktiviert) | opencode-Account (Free-Modelle ohne Login) |
 | **tokenrouter-free** | `deepseek/deepseek-v4.1-flash-1214-free` (Free-Tier, Varianten low/high/max) | API-Key `~/.config/landscape/tokenrouter.key` per `{file:…}`, liegt im Secrets-Bundle |
 
@@ -147,9 +147,10 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
   wurden `provider.antigravity` (gemini-3.8-flash, claude-opus-4-6) und der
   Sidebar-Quota-Block aus opencode entfernt. Der Code unter
   `llm-proxies/antigravity-proxy/` (Port 9878) bleibt unverändert im Repo, wird
-  seit 2026-12-24 aber **nicht mehr automatisch gestartet** (kein Start in
-  `setup.sh`/`start-on-boot.sh`, kein Eintrag im `proxy-watchdog.sh`, kein
-  Port-Forwarding in `devcontainer.json`/`.vscode/settings.json`). Manuell:
+  seit 2026-12-24 aber – wie `glm2api` – **nicht mehr automatisch gestartet**
+  (kein Start in `setup.sh`/`start-on-boot.sh`, kein Eintrag im
+  `proxy-watchdog.sh`, kein Port-Forwarding in
+  `devcontainer.json`/`.vscode/settings.json`). Manuell:
   `llm-proxies/antigravity-proxy/scripts/start.sh` (Stop: `scripts/stop.sh`).
   `make verify` prüft ihn nur, wenn er tatsächlich auf 9878 lauscht; sonst SKIP.
   Den Admin-Key liest der Check aus `llm-proxies/antigravity-proxy/scripts/start.sh`
@@ -222,10 +223,13 @@ werden nicht geprüft. Das getrackte Bundle kann daher trotz Verifikation
 veraltet sein. Nach jeder glm2api-Code-Änderung neu bauen und die sechs
 aktuell bekannten Drift-Member separat prüfen.
 
-**100 %-Wiederherstellung:** Der Proxy-Code lebt komplett in MAIN — nach
-einem Codespace-Wechsel macht setup.sh automatisch: uv-Install (falls nötig),
-`.env` aus `llm-proxies/glm2api/.env.dist` (Port 8001, Guest-Mode, secret-frei), `uv sync`
-(venv), Start. Kein Klon, kein Patch-Anwenden, keine externen Abhängigkeiten.
+**100 %-Wiederherstellung:** Der Proxy-Code lebt komplett in MAIN — `setup.sh`
+installiert uv (falls nötig); die `.env`-Saat liegt in
+`llm-proxies/glm2api/.env.dist` (Port 8001, Guest-Mode, secret-frei). Seit
+2026-12-24 startet `setup.sh` den Proxy nicht mehr automatisch — manuell:
+`./llm-proxies/rebuild.sh` (`.env` + venv) und
+`./infra/scripts/glm2api.sh start`. Kein Klon, kein Patch-Anwenden, keine
+externen Abhängigkeiten.
 - **Die Betriebs-Config hat genau eine Saat-Vorlage: `.env.dist`.** Drei
   Stellen sät aus ihr — `rebuild.sh`, `infra/scripts/glm2api.sh:prepare_env`
   und `config.py:ensure_env_file()` (zur Laufzeit, wenn `.env` fehlt).
@@ -244,7 +248,7 @@ einem Codespace-Wechsel macht setup.sh automatisch: uv-Install (falls nötig),
   dann Volltext; Fix = anhängen + idempotent ersetzen statt blind
   überschreiben). Direkt im Source eingearbeitet — der kanonische Code liegt
   im Repo (kein Patch-Artefakt mehr).
-- setup.sh rebuilt nur bei `LANDSCAPE_REBUILD_LLM_PROXIES=1` (sonst manuell).
+- setup.sh startet/rebuildet die LLM-Proxies nicht mehr automatisch (seit 2026-12-24; manuell: siehe oben).
 - Upstream-Limit ist pro Guest-Token (~5 Nachrichten) — der Pool rotiert das weg.
 
 ## Antigravity Quota-Architektur & Token-Multiplikator (Befunde)
@@ -291,17 +295,17 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
 - **Kanonisch ist:** gepinnte Version im Repo + reproduzierbares Skript.
   PID-/Port-Ausgaben sind ephemeral — vor Wiederverwendung einmal prüfen
   (`pgrep`, `ss`, `curl`), nie als Blocker oder Dauerzustand dokumentieren.
-- **Kanonische Codespace-Ports (3 Dienste):** Port `4096` (opencode-Server), Port `6082` (noVNC Browser), Port `8001` (glm2api-Proxy). In `.devcontainer/devcontainer.json` und `.vscode/settings.json` via `forwardPorts` + `portsAttributes` + `remote.autoForwardPorts: true` + `remote.autoForwardPortsSource: "process"` und `remote.restoreForwardedPorts: false` verdrahtet: Die 3 Dauer-Dienste bleiben permanent geforwarded; neue temporäre Dev-Server (z.B. Web-Apps auf 3000/5173) werden während ihrer aktiven Laufzeit automatisch erkannt und nach Prozessende sofort wieder sauber aus dem Ports-Panel entfernt. Interne Sockets (2000, 5900, 5920) werden ignoriert. Port `9878` (antigravity-proxy) ist bewusst nicht mehr geforwardet und wird nicht mehr automatisch gestartet.
-- **Bindung der LLM-Proxies:** glm2api läuft **ausschließlich auf Loopback**
-  (`127.0.0.1:8001`); antigravity-proxy bindet bei manuellem Start genauso auf
-  `127.0.0.1:9878`. Das Codespace-Port-Forwarding funktioniert über Loopback
-  genauso, aber die Proxys sind so nicht aus dem Netz erreichbar. Upstream band
-  der antigravity hardcoded auf `":" + port` (alle Interfaces);
-  `cmd/antigravity-oauth-proxy/main.go` liest deshalb jetzt `HOST` (Default
-  `127.0.0.1`, `*` bewusst wieder auf 0.0.0.0), und `scripts/start.sh` setzt
-  `HOST` explizit. `start.sh` prüft die tatsächliche Bindung nach dem
-  Health-Check per `ss` und warnt bei Abweichung — ein erfolgreicher
-  Health-Check beweist nichts über die Erreichbarkeit.
+- **Kanonische Codespace-Ports (2 Dienste):** Port `4096` (opencode-Server), Port `6082` (noVNC Browser). In `.devcontainer/devcontainer.json` und `.vscode/settings.json` via `forwardPorts` + `portsAttributes` + `remote.autoForwardPorts: true` + `remote.autoForwardPortsSource: "process"` und `remote.restoreForwardedPorts: false` verdrahtet: Die 2 Dauer-Dienste bleiben permanent geforwarded; neue temporäre Dev-Server (z.B. Web-Apps auf 3000/5173) werden während ihrer aktiven Laufzeit automatisch erkannt und nach Prozessende sofort wieder sauber aus dem Ports-Panel entfernt. Interne Sockets (2000, 5900, 5920) werden ignoriert. Die LLM-Proxy-Ports `8001` (glm2api) und `9878` (antigravity-proxy) sind bewusst nicht mehr geforwardet und werden nicht mehr automatisch gestartet.
+- **Bindung der LLM-Proxies:** Beide Proxys laufen/binden bei manuellem Start
+  **ausschließlich auf Loopback** — glm2api auf `127.0.0.1:8001`,
+  antigravity-proxy auf `127.0.0.1:9878`. Das Codespace-Port-Forwarding
+  funktioniert über Loopback genauso, aber die Proxys sind so nicht aus dem
+  Netz erreichbar. Upstream band der antigravity hardcoded auf `":" + port`
+  (alle Interfaces); `cmd/antigravity-oauth-proxy/main.go` liest deshalb jetzt
+  `HOST` (Default `127.0.0.1`, `*` bewusst wieder auf 0.0.0.0), und
+  `scripts/start.sh` setzt `HOST` explizit. `start.sh` prüft die tatsächliche
+  Bindung nach dem Health-Check per `ss` und warnt bei Abweichung — ein
+  erfolgreicher Health-Check beweist nichts über die Erreichbarkeit.
 - **Browser-Runtime:** **Firefox** (Mozilla-Tarball, Version gepinnt in
   `infra/scripts/firefox-install.sh`, Install nach `.runtime/firefox`, gitignored)
   → `./infra/scripts/browser-start.sh [URL]` (Xvfb, x11vnc, noVNC; idempotent).
@@ -948,9 +952,9 @@ glm2api selbst kommt komplett mit (Code im Repo).
 
 | Event | Mechanismus | Wirkung |
 |---|---|---|
-| Codespace-**Neuerstellung** (Rebuild) | `postCreateCommand` → `setup.sh` | Voll-Setup: Pakete, opencode, uv, Secrets-Unlock, Git-Auth, Browser, MCP-Registrierung, glm2api-Rebuild + Start (`antigravity-proxy` bleibt Code, kein Autostart) |
-| Codespace-**Resume** (Stopp→Start, Idle/Über Nacht) | `postStartCommand` → `start-on-boot.sh` | glm2api-Health-Check; läuft er nicht → Start (Code/venv/.env überleben in MAIN). Bei Unvollständigkeit: Hintergrund-Rebuild (Log `/tmp/opencode/boot-rebuild.log`) |
-| **Client-Reconnect** (Browser-Reconnect ohne Container-Restart) | **`proxy-watchdog.sh`** (Daemon, 30s-Intervall) | postStartCommand läuft NICHT bei Reconnect — der Watchdog hält glm2api, opencode-server und config-watchdog trotzdem am Leben (auch nach OOM-Kill). Start via start-on-boot.sh, Lockfile `/tmp/opencode/proxy-watchdog.lock`, Log `/tmp/opencode/watchdog.log` |
+| Codespace-**Neuerstellung** (Rebuild) | `postCreateCommand` → `setup.sh` | Voll-Setup: Pakete, opencode, uv, Secrets-Unlock, Git-Auth, Browser, MCP-Registrierung (LLM-Proxies bleiben Code, kein Autostart) |
+| Codespace-**Resume** (Stopp→Start, Idle/Über Nacht) | `postStartCommand` → `start-on-boot.sh` | Secrets-Unlock bei Bedarf, opencode-Server-Start, Watchdogs (LLM-Proxies kein Autostart) |
+| **Client-Reconnect** (Browser-Reconnect ohne Container-Restart) | **`proxy-watchdog.sh`** (Daemon, 30s-Intervall) | postStartCommand läuft NICHT bei Reconnect — der Watchdog hält opencode-server und config-watchdog trotzdem am Leben (auch nach OOM-Kill). Start via start-on-boot.sh, Lockfile `/tmp/opencode/proxy-watchdog.lock`, Log `/tmp/opencode/watchdog.log` |
 | Laufzeit | `infra/scripts/glm2api.sh start` idempotent | **Einziger Startweg seit 2026-10-02** — der frühere `llm-proxies/scripts/start-glm2api.sh` ist entfallen, seine `.env`-/Token-Vorbereitung liegt jetzt in `prepare_env()`. Doppelstart-sicher (Adoption über `/health`), `setsid`-Start, PID-Datei, Log-Rotation, Start-Health-Check. Die `setsid`-Lektion (Changelog 2026-09-26): fehlte sie, schickte ein Agent-Tool-Call im Timeout dem Proxy SIGTERM mitten im Stream |
 | ~~Idle-Schutz (offene Commits vor Shutdown sichern)~~ | ~~`autosave-daemon.sh`~~ | Alle 30 Min: prüft auf uncommittete Änderungen oder ungepushte Commits → `save.sh` (add -A, commit, pull --rebase, push). Kein leerer Commit-Spam. Start via start-on-boot.sh + setup.sh, Lockfile `/tmp/opencode/autosave-daemon.lock`, Log `/tmp/opencode/autosave.log`. Shell: `autosave {status|start|stop|log}` |
 | **Config-Auto-Restart** (neue Modelle sofort verfügbar) | **`config-watchdog.sh`** (Daemon, inotify-Event-basiert) | Überwacht `.opencode/opencode.json` per `inotifywait` (close_write/moved_to) auf dem **Verzeichnis**; **Hash-Vergleich** nach jedem Event, damit Schreibvorgänge auf anderen Dateien im Ordner (`tui.json`, `package-lock.json`, neue `agent/*.md`) keinen Restart auslösen; Debounce 8s + **Busy-Guard** (prüft `/session/status`, wartet bis alle Sessions idle sind vor Restart, kein Abbruch laufender Turns) + Pause-Mechanismus (`config-watchdog.pause`). Fallback auf Polling (10s md5sum) falls inotify-tools fehlt. Start via start-on-boot.sh + setup.sh, Lockfile `/tmp/opencode/config-watchdog.lock`, Log `/tmp/opencode/config-watchdog.log`. Shell: `config-watchdog {status|start|stop|pause|resume|log}` |
@@ -963,10 +967,10 @@ geht nach `/dev/null`, der Hang bleibt ungesehen). Und der opencode-Server stopp
 `-f` matcht die Kommandozeile der aufrufenden Shell und trifft sie mit).
 
 **Proxy-Verhalten nach Stopp:** Prozesse sterben, `/tmp` (Logs) wird geleert —
-Code, venv und .env in MAIN überleben alles. Der Boot-Mechanismus zieht
-**glm2api** bei jedem Start automatisch hoch; `antigravity-proxy` wird seit
-2026-12-24 nicht mehr automatisch gestartet (Code bleibt im Repo, manuell via
-`llm-proxies/antigravity-proxy/scripts/start.sh`).
+Code, venv und .env in MAIN überleben alles. `glm2api` und `antigravity-proxy`
+werden seit 2026-12-24 bei keinem Start mehr automatisch hochgezogen (Code bleibt
+im Repo; manuell via `./llm-proxies/rebuild.sh && ./infra/scripts/glm2api.sh start`
+bzw. `llm-proxies/antigravity-proxy/scripts/start.sh`).
 
 - 2026-09-30: **Freebuff Session-Löschung in `/history` per Tastatur (`Delete`, `Ctrl+D`, `Ctrl+X`):**
   - **Befund:** Im `/history`-Menü konnten keine Sessions gelöscht werden. Die Analyse des Vendor-Bundles ergab: Freebuff implementierte das Entfernen (`actionLabel: "[×]"`, `onAction`) ausschließlich über einen Mausklick-Handler (`onClick: () => f(X, v)`), bot jedoch kein einziges Tastaturkürzel im UI (`onKeyIntercept` leitete nur Up/Down/Right/Enter/Esc/Ctrl+C weiter). Da das Mouse-Reporting für das benutzerdefinierte Setup (Mausrad-Scrollen, native Terminal-Auswahl, Copy/Paste) im PTY-Filter bewusst deaktiviert ist, empfing die App keine Mausklicks und Sessions waren unlöschbar.

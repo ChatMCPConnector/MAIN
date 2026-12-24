@@ -9,7 +9,7 @@
   "containerEnv": {
     "TZ": "Europe/Berlin"
   },
-  "forwardPorts": [4096, 6082, 8001],
+  "forwardPorts": [4096, 6082],
   "portsAttributes": {
     "4096": {
       "label": "opencode-Server",
@@ -18,10 +18,6 @@
     "6082": {
       "label": "noVNC (Browser)",
       "onAutoForward": "notify"
-    },
-    "8001": {
-      "label": "glm2api",
-      "onAutoForward": "silent"
     },
     "2000": {
       "onAutoForward": "ignore"

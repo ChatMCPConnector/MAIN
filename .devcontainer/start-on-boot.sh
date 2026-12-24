@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # start-on-boot.sh: läuft bei JEDEM Codespace-Start (postStartCommand, auch Resume).
-# Leichtgewichtig: stellt sicher, dass die lokalen Dienste laufen und die
-# Watchdogs aktiv sind — glm2api (8001), opencode-server (4096) plus proxy- und
-# config-watchdog. antigravity-proxy bleibt Code im Repo, wird nicht mehr
-# automatisch gestartet (manuell: llm-proxies/antigravity-proxy/scripts/start.sh).
+# Leichtgewichtig: stellt sicher, dass der opencode-Server läuft und die
+# Watchdogs aktiv sind (opencode-server 4096 + proxy-/config-watchdog). Die
+# LLM-Proxies (glm2api, antigravity-proxy) bleiben Code im Repo und werden
+# nicht mehr automatisch gestartet.
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -19,21 +19,7 @@ if [ -f "$REPO_ROOT/config/secrets.enc" ] && { [ -n "${LANDSCAPE_PASSPHRASE:-}" 
   fi
 fi
 
-# 1. glm2api (Port 8001)
-if curl -sf -m 2 http://127.0.0.1:8001/health >/dev/null 2>&1; then
-  echo "[boot] glm2api läuft bereits."
-else
-  if [ -d "$REPO_ROOT/llm-proxies/glm2api/src" ] && [ -x "$REPO_ROOT/llm-proxies/glm2api/.venv/bin/python3" ] && [ -f "$REPO_ROOT/llm-proxies/glm2api/.env" ]; then
-    bash "$REPO_ROOT/infra/scripts/glm2api.sh" start >/dev/null 2>&1 \
-      && echo "[boot] glm2api gestartet." \
-      || echo "[boot] WARN: glm2api Start fehlgeschlagen."
-  else
-    echo "[boot] glm2api unvollständig — Rebuild im Hintergrund..."
-    nohup bash "$REPO_ROOT/llm-proxies/rebuild.sh" --start >> /tmp/opencode/boot-rebuild.log 2>&1 &
-  fi
-fi
-
-# 2. opencode-server (Port 4096)
+# 1. opencode-server (Port 4096)
 if curl -sf -m 2 http://127.0.0.1:4096/ >/dev/null 2>&1; then
   echo "[boot] opencode-server läuft bereits."
 else
@@ -44,15 +30,15 @@ else
   fi
 fi
 
-# 3. Proxy-Watchdog immer (re-)starten: hält glm2api, opencode-server und config-watchdog am Leben
+# 2. Proxy-Watchdog immer (re-)starten: hält opencode-server und config-watchdog am Leben
 mkdir -p /tmp/opencode
 if ! { [ -f /tmp/opencode/proxy-watchdog.lock ] && kill -0 "$(cat /tmp/opencode/proxy-watchdog.lock 2>/dev/null)" 2>/dev/null; }; then
   setsid nohup bash "$REPO_ROOT/.devcontainer/proxy-watchdog.sh" </dev/null >> /tmp/opencode/watchdog.log 2>&1 &
   disown $! 2>/dev/null || true
-  echo "[boot] Proxy-Watchdog gestartet (30s-Intervall für glm2api + Server)."
+  echo "[boot] Proxy-Watchdog gestartet (30s-Intervall für Server + config-watchdog)."
 fi
 
-# 4. Config-Watchdog: restartet opencode-server automatisch bei opencode.json-Änderung
+# 3. Config-Watchdog: restartet opencode-server automatisch bei opencode.json-Änderung
 if ! { [ -f /tmp/opencode/config-watchdog.lock ] && kill -0 "$(cat /tmp/opencode/config-watchdog.lock 2>/dev/null)" 2>/dev/null; }; then
   setsid nohup bash "$REPO_ROOT/infra/scripts/config-watchdog.sh" </dev/null >>/tmp/opencode/config-watchdog.log 2>&1 &
   disown $! 2>/dev/null || true

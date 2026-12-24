@@ -137,9 +137,10 @@ mkdir -p "$HOME/.config/opencode"
 install -m 644 "$REPO_ROOT/config/opencode-cli.json" "$HOME/.config/opencode/cli.json"
 echo "    opencode v2 CLI-Config installiert (~/.config/opencode/cli.json)."
 
-echo "==> [landscape] uv installieren (Python-Runtime für glm2api)..."
+echo "==> [landscape] uv installieren (Python-Runtime für Repo-Tooling/Tests)..."
 # glm2api braucht Python 3.14 (pyproject: requires-python >=3.14) — das System-
-# python ist 3.12. uv installiert + managed die passende Version selbst.
+# python ist 3.12. uv installiert + managed die passende Version selbst; auch
+# `make check`/`verify-code` (ruff, mypy, pytest) laufen darüber.
 if ! command -v uv >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/uv" ]; then
   curl -LsSf https://astral.sh/uv/install.sh | sh
 else
@@ -291,20 +292,12 @@ else
   echo "    SKIP: infra/mcp/opencode-sessions-mcp.js fehlt."
 fi
 
-echo "==> [landscape] LLM-Proxy glm2api (HAUPT-Proxy) wiederherstellen..."
-# glm2api ist der einzige lokale GLM-Proxy und MUSS nach einem Codespace-Wechsel
-# vollautomatisch zurück sein (Patch + .env + start.sh kommen alle aus diesem Repo).
-# Klon+uv-Sync dauern ~1-2 Min; der Proxy wird danach direkt gestartet.
-# Der Proxy-Code liegt direkt im Repo (llm-proxies/glm2api/) — kein Klon mehr.
-# rebuild.sh macht .env + venv (Sekunden), glm2api.sh start startet (seit
-# 2026-10-02 der einzige Startweg — der frühere start-glm2api.sh ist entfallen).
-if ss -tln | grep -q ":8001 "; then
-  echo "    Port 8001 belegt — Proxy läuft bereits."
-else
-  bash "$REPO_ROOT/llm-proxies/rebuild.sh" && bash "$REPO_ROOT/infra/scripts/glm2api.sh" start \
-    && echo "    glm2api läuft." \
-    || echo "    WARN: Autostart fehlgeschlagen — manuell: ./llm-proxies/rebuild.sh --start"
-fi
+# LLM-Proxies werden bewusst NICHT mehr automatisch gestartet (Entscheidung
+# 2026-12-24, glm2api + antigravity-proxy): Beide Codes bleiben unter
+# llm-proxies/ im Repo. Manueller Start:
+#   glm2api:          ./llm-proxies/rebuild.sh && ./infra/scripts/glm2api.sh start
+#   antigravity:      llm-proxies/antigravity-proxy/scripts/start.sh
+echo "==> [landscape] LLM-Proxies: kein Autostart (Code bleibt unter llm-proxies/)..."
 
 echo "==> [landscape] Go-Toolchain installieren (antigravity-proxy-Build + Go-Checks)..."
 # antigravity-proxy ist Go und braucht das Binary vor Ort (liegt nicht im Git).
@@ -347,7 +340,7 @@ else
   fi
 fi
 
-echo "==> [landscape] Proxy-Watchdog starten (hält glm2api und opencode-server am Leben)..."
+echo "==> [landscape] Proxy-Watchdog starten (hält opencode-server und config-watchdog am Leben)..."
 # Watchdog auch beim Codespace-Bau/Rebuild starten (postStartCommand macht es bei
 # jedem Start zusätzlich). setsid, damit devcontainer-cli ihn nicht mitkillt.
 mkdir -p /tmp/opencode

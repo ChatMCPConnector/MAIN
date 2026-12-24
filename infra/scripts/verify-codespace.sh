@@ -155,13 +155,28 @@ check_layer code  "MCP registriert"          bash -c 'grep -q "\"opencode-sessio
 check_layer chain "opencode v2 CLI-Config"    bash -c 'test -f "$HOME/.config/opencode/cli.json" && jq -e ".mouse == false and .keybinds[\"session.half.page.up\"] == \"up,ctrl+alt+u\"" "$HOME/.config/opencode/cli.json" >/dev/null && echo "cli.json aktiv (mouse=false, Keybinds intakt)"'
 info "opencode" "$(opencode --version 2>/dev/null || echo '?')"
 
-echo "== 4. LLM-Proxies (Health + echter Call) =="
-check_layer chain "glm2api Health"           bash -c 'curl -fsS -m 10 -o /dev/null http://127.0.0.1:8001/v1/models && echo "GET /v1/models ok"'
-check_layer chain "glm2api antwortet"        bash -c '
+echo "== 4. LLM-Proxies (Health + echter Call, nur wenn gestartet) =="
+# glm2api ist seit 2026-12-24 kein Autostart-Dienst mehr (Code bleibt unter
+# llm-proxies/glm2api, manuell startbar). Im chain-Modus nur prüfen, wenn er
+# tatsächlich auf 8001 lauscht — sonst SKIP statt FAIL.
+if [ "$MODE" = "code" ]; then
+  skipt "glm2api Health" "uebersprungen (--code: nur Quellcode)"
+elif ! ss -tln 2>/dev/null | grep -q ':8001 '; then
+  skipt "glm2api Health" "nicht gestartet (kein Autostart mehr; Code bleibt im Repo)"
+else
+  check "glm2api Health" bash -c 'curl -fsS -m 10 -o /dev/null http://127.0.0.1:8001/v1/models && echo "GET /v1/models ok"'
+fi
+if [ "$MODE" = "code" ]; then
+  skipt "glm2api antwortet" "uebersprungen (--code: nur Quellcode)"
+elif ! ss -tln 2>/dev/null | grep -q ':8001 '; then
+  skipt "glm2api antwortet" "nicht gestartet (kein Autostart mehr; Code bleibt im Repo)"
+else
+  check "glm2api antwortet" bash -c '
   r=$(curl -fsS -m 120 http://127.0.0.1:8001/v1/chat/completions -H "Content-Type: application/json" \
       -d "{\"model\":\"glm-5.3\",\"messages\":[{\"role\":\"user\",\"content\":\"say OK\"}],\"max_tokens\":8}")
   printf "%s" "$r" | grep -q "\"content\"" || { echo "keine content-Antwort"; exit 1; }
   echo "glm-5.3 liefert Antwort"'
+fi
 # antigravity-proxy ist seit 2026-12-24 kein Autostart-Dienst mehr (Code bleibt
 # unter llm-proxies/antigravity-proxy, manuell startbar). Deshalb wird er im
 # chain-Modus nur geprüft, wenn er tatsächlich auf 9878 lauscht — sonst SKIP

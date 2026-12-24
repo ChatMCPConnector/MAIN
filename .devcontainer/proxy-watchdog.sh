@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# proxy-watchdog.sh: hält die genutzten lokalen Dienste am Leben (glm2api,
-# opencode-server) egal was passiert (OOM-Kill, Container-Reattach,
-# Idle-Stopp...). antigravity-proxy bleibt Code im Repo, wird hier aber nicht
-# mehr überwacht/gestartet (Entscheidung 2026-12-24).
+# proxy-watchdog.sh: hält die genutzten lokalen Dienste am Leben (opencode-server,
+# config-watchdog) egal was passiert (OOM-Kill, Container-Reattach,
+# Idle-Stopp...). Die LLM-Proxies (glm2api, antigravity-proxy) bleiben Code im
+# Repo, werden hier aber nicht mehr überwacht/gestartet (Entscheidung 2026-12-24).
 #
 # Wird von start-on-boot.sh und setup.sh als Hintergrund-Daemon gestartet und prüft
 # alle 30s den Health.
@@ -18,19 +18,13 @@ trap 'rm -f "$LOCK"' EXIT
 trap '' HUP  # SIGHUP ignorieren
 
 while true; do
-  # 1. glm2api (Port 8001)
-  if ! curl -sf -m 3 http://127.0.0.1:8001/health >/dev/null 2>&1; then
-    echo "$(date '+%H:%M:%S') [watchdog] glm2api (Port 8001) weg — starte neu..." >> /tmp/opencode/watchdog.log
-    bash "$REPO_ROOT/infra/scripts/glm2api.sh" start >> /tmp/opencode/watchdog.log 2>&1 || true
-  fi
-
-  # 2. opencode-server (Port 4096)
+  # 1. opencode-server (Port 4096)
   if ! curl -sf -m 3 http://127.0.0.1:4096/ >/dev/null 2>&1; then
     echo "$(date '+%H:%M:%S') [watchdog] opencode-server (Port 4096) weg — starte neu..." >> /tmp/opencode/watchdog.log
     bash "$REPO_ROOT/infra/scripts/opencode-server.sh" start >> /tmp/opencode/watchdog.log 2>&1 || true
   fi
 
-  # 3. config-watchdog (inotify auf opencode.json → opencode-server restart)
+  # 2. config-watchdog (inotify auf opencode.json → opencode-server restart)
   if ! { [ -f /tmp/opencode/config-watchdog.lock ] && kill -0 "$(cat /tmp/opencode/config-watchdog.lock 2>/dev/null)" 2>/dev/null; }; then
     echo "$(date '+%H:%M:%S') [watchdog] config-watchdog weg — starte neu..." >> /tmp/opencode/watchdog.log
     setsid nohup bash "$REPO_ROOT/infra/scripts/config-watchdog.sh" </dev/null >> /tmp/opencode/config-watchdog.log 2>&1 &
