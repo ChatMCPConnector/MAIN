@@ -3,7 +3,9 @@
 ## 0. Automatik (was ohne dich passiert)
 
 - Beim Codespace-Start läuft `.devcontainer/setup.sh` automatisch (`postCreateCommand`):
-  Systempakete → opencode → Shell-Aliase → **Secrets-Auto-Unlock** (via `LANDSCAPE_PASSPHRASE`) → **Git-Auth** (via `LANDSCAPE_PAT`) → Browser-Runtime → Benchmark-Kopien.
+  Systempakete → opencode → uv → Shell-Aliase → Secret-Rechte → **Secrets-Auto-Unlock**
+  (via `LANDSCAPE_PASSPHRASE` bzw. `config/passphrase`) → **Git-Auth** (via `LANDSCAPE_PAT`)
+  → Hooks → rclone → Freebuff → Gemini-Kontext → Browser-Runtime → MCP → Go/osv.
 - Erste Pflichtlektüre: `infrastructure.md` (Layout „was wozu", Betrieb, Proxies, Secrets-Modell, Soll-Zustand). Die **Historie** liegt ausgelagert in `infra/docs/changelog.md` (neueste zuerst) — nur lesen, wenn ein Task sie berührt. `README.md` ist nur die kurze öffentliche GitHub-Übersicht.
 - Repo ist shared für mehrere eigene Accounts. Alles Bleibende liegt unter `/workspaces/MAIN` und wird per `./infra/scripts/save.sh` gepusht. Einmal pro Account: PAT + Passphrase als Codespaces-Secrets hinterlegen, danach ist alles automatisch.
 - **Gilt für jeden Agenten, unabhängig vom Client:** Diese Datei ist die
@@ -77,7 +79,7 @@ Normale Code-, Doku- und Config-Edits sind keine Infrastruktur-Änderung: keine 
 - Bei tatsächlicher Infrastruktur-Änderung im selben Arbeitsgang: **Soll-Zustand** in `infrastructure.md`, **Eintrag** (oben, neueste zuerst) in `infra/docs/changelog.md`. `README.md` (öffentliche Übersicht) nur bei relevanten Strukturänderungen. Kein Doku-Update und kein Commit für Nicht-Infra-Änderungen erzwingen.
 - **Committen/Pushen ohne Rückfrage:** seit 2026-09-26 dauerhaft freigegeben („immer selber direkt"). Nach jedem abgeschlossenen Arbeitsgang `./infra/scripts/save.sh "<message>"` laufen lassen — das macht Commit, Rebase, Push und Drive-Backup in einem. Nicht mehr nachfragen. Vorher `git status`/`git diff` prüfen, Secrets sind durch `.gitignore` ausgeschlossen. Ausnahme: destruktive Historie (`rebase` auf gepushten Commits, `force-push`, `reset --hard`) bleibt Rückfrage-Pflicht.
 - **Nur eigene Pfade committen.** `git commit` committet den **gesamten Index**, nicht die genannten Dateien — und `save.sh` macht vorher `git add -A`. Da das Repo für mehrere eigene Accounts shared ist, erwischt das fremde, gerade in Arbeit befindliche Änderungen (live passiert: eine 905-zeilige Löschung aus einer parallelen Refactor-Arbeit landete in einem fremden Commit). Deshalb: **vor dem Save `git status` ansehen.** Ist fremder Änderungsstand im Baum → nicht committen, melden, eigene Pfade mit `git commit -- <pfad>` separat sichern.
-- **Kein Autosave-Daemon.** Bewusst abgeschaltet (2026-09-27), weil er per `git add -A` den Agent-Index mutierte und Halb-Zustände laufender Arbeit als eigene Commits einfror. **Damit ist der `save.sh`-Aufruf oben der einzige Auslöser für Commit *und* Drive-Backup** — ohne ihn ist bis zu einer Stunde Agent-Arbeit nach einem Codespace-Verlust weg.
+- **Kein Autosave-Daemon.** Bewusst abgeschaltet (2026-09-27), weil er per `git add -A` den Agent-Index mutierte und Halb-Zustände laufender Arbeit als eigene Commits einfror. **Damit ist der `save.sh`-Aufruf oben der einzige Auslöser für Commit *und* Drive-Backup** — ohne ihn ist die gesamte Agent-Arbeit seit dem letzten `save.sh` nach einem Codespace-Verlust weg.
 - **Testläufe nicht committten.** Ein Test, der einen echten Commit erzeugt, gehört zurückgenommen (nicht gepusht), bevor weitergearbeitet wird — sonst landet er in `origin/main`.
 
 ## 6. Verifikation (nie „fertig" ohne grünen Check)

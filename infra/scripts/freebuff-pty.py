@@ -14,20 +14,19 @@ damit im selben Zustand wie bei opencode mit `mouse: false`.
 
 **Pfeiltasten und Mausrad:**
 Das Mausrad kommt im Terminal (wenn Maus-Reporting aus ist) als Up/Down-Pfeile
-an (`ESC[A`/`ESC[B`). In freebuff wird dieser Tastenbefehl bei leerem Prompt
-durch den Patch `patch_arrow_scroll` in `infra/scripts/freebuff_patch.py`
-direkt im Binary auf `onScrollUp` / `onScrollDown` umgeleitet (wie in opencode:
-`messages_half_page_up: up`).
+an (`ESC[A`/`ESC[B`). Im Chatfenster (auch bei befuelltem Prompt) uebersetzt
+dieser Filter Pfeil hoch/runter deshalb in `PageUp`/`PageDown` — nur
+PageUp/PageDown scrollt in freebuff immer die Unterhaltung und beruehrt nie den
+Schreibbanner. In Menues und Modalen (Slash-Menue, `/history`, `/model`,
+Agenten-Fragen) bleiben Pfeiltasten nativ, damit die Auswahl funktioniert.
 
-Dieser Filter fasst Pfeiltasten deshalb per Default **gar nicht** an: sie gehen
-100% nativ mit 0 ms Latenz an das Kind durch, und der Wheel-Umhang sitzt im
-Binary-Patch. Genau dieser Patch wird bei **jedem Start** von freebuff
+Zusaetzlich leitet der Patch `patch_arrow_scroll` in
+`infra/scripts/freebuff_patch.py` `history-up`/`history-down` im Binary auf
+`onScrollUp`/`onScrollDown` um (Sicherheitsnetz, falls ein Pfeil ausserhalb der
+Menue-Erkennung durchrutscht). Der Patch wird bei **jedem Start** von freebuff
 verifiziert und notfalls neu gesetzt (`freebuff_patch.py --ensure` aus dem
 Wrapper) — weil der npm-Launcher das native Binary bei jedem Update ersetzt und
 es damit mitloescht. Details und Bedienung: `freebuff_patch.py`.
-
-Menues (`/history`, Slash-Menue `/...`, Model-Picker) fangen die Pfeiltasten
-vor dieser Aktion ab und bleiben damit **vollstaendig nativ bedienbar**.
 
 **Wort-Navigation und Wort-Loeschung:**
 Freebuff (opentui) unterstuetzt intern Alt/Option+Links/Rechts (word-backward/forward)
@@ -39,8 +38,10 @@ Der Filter uebersetzt diese Sequenzen transparent:
   * Strg + Backspace (\x08, CSI u)    -> Ctrl+W (\x17)           [Wort loeschen]
   * Strg + Delete (ESC[3;5~)          -> Alt + Delete (ESC[3;3~) [Wort vorwaerts loeschen]
 
-Schalter: `FREEBUFF_ARROW_PAGE=1` = Pauschal-Umleitung aller Pfeile auf
-PageUp/PageDown (nur fuer Diagnose/Notausgang). Default: nativ (`off`).
+Schalter: Default (`auto`): Chat -> PageUp/PageDown, Menues nativ.
+`FREEBUFF_ARROW_PAGE=1`: Pauschal-Umleitung aller Pfeile auf PageUp/PageDown
+(nur fuer Diagnose/Notausgang). `FREEBUFF_NO_ARROW_PAGE=1`: Pfeile ueberall
+nativ (dann scrollt das Mausrad nicht ueber diesen Filter).
 
 Entfernt wird ausschliesslich Mause-Reporting:
     ESC [ ? <1000|1001|1002|1003|1005|1006|1015|1016> (h|l)

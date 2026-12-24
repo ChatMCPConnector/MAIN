@@ -7,7 +7,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 echo "==> [landscape] Systempakete..."
 # Warum das nicht mehr ein nackter `apt-get install` ist (2026-10-01): unter
 # `set -euo pipefail` hat EIN fehlendes Paket den gesamten Codespace-Aufbau
-# gekillt — kein opencode, kein Secret-Unlock, kein Proxy, kein Watchdog. Die
+# gekillt — kein opencode, kein Secret-Unlock, kein Browser. Die
 # GUI-/Audio-Pakete haben zudem versionsabhaengige Namen (`libgtk-3-0t64` & Co.
 # gibt es erst ab Debian 24.04; `devcontainer.json:3` nennt das Image nur
 # implizit). Deshalb: Fehler sammeln, weiterlaufen, am Ende alles auf einmal
@@ -61,8 +61,8 @@ fi
 # überschreibt ein vorhandenes /usr/bin/python nur, wenn es selbst owns it.
 
 # opencode ist GEPINNT. Quelle der Wahrheit ist EINE Stelle: der
-# @opencode-ai/plugin-Dep in .opencode/package.json — genau die Version, die
-# opencode für seinen Plugin-Ladepfad selbst nachinstalliert. Vorher war die
+# @opencode/cli-Dep in .opencode/package.json (ältere v1-Stände:
+# @opencode-ai/plugin) — genau die Version, die opencode selbst nutzt. Vorher war die
 # Installation floating ("curl …/install | bash"), wodurch der Codespace eine
 # andere Version bekam als das Repo; opencode schrieb den Dep dann beim ersten
 # TUI-Start um (package.json + package-lock.json) und hinterließ dauerhaft
@@ -180,11 +180,11 @@ if [ -f "$REPO_ROOT/config/secrets.enc" ] && { [ -n "${LANDSCAPE_PASSPHRASE:-}" 
   # eine Eingabe warten lassen. Live am 2026-09-26 belegt: leeres
   # LANDSCAPE_PASSPHRASE -> secrets.sh fragt interaktiv von /dev/tty -> Haenger
   # (im Testblock reproduziert). Fehlt die Passphrase, soll der Build schnell
-  # mit WARN weiterlaufen — opencode.json referenziert keine Key-Dateien mehr
-  # (externe Provider entfernt), der Editor startet auch ohne Unlock.
+  # mit WARN weiterlaufen — der Editor startet auch ohne Unlock; fehlt
+  # tokenrouter.key, bleibt nur der TokenRouter-Provider unautorisiert.
   UNLOCK_LOG="$(SECRETS_NO_PROMPT=1 bash "$REPO_ROOT/infra/scripts/secrets.sh" unlock </dev/null 2>&1)" \
     && echo "    Secrets automatisch wiederhergestellt." \
-    || { echo "    WARN: Auto-Unlock fehlgeschlagen — Keys fehlen, opencode startet nicht:"
+    || { echo "    WARN: Auto-Unlock fehlgeschlagen — Secrets fehlen (opencode startet trotzdem, TokenRouter ggf. unautorisiert):"
          printf '%s\n' "$UNLOCK_LOG" | sed 's/^/      /'; }
 elif [ -f "$REPO_ROOT/config/secrets.enc" ]; then
   echo "    Bundle vorhanden, keine Passphrase. Entsperren mit: ./infra/scripts/secrets.sh unlock"
@@ -295,7 +295,7 @@ fi
 # LLM-Proxy wird bewusst NICHT mehr automatisch gestartet (Entscheidung
 # 2026-12-24): antigravity-proxy-Code bleibt unter llm-proxies/antigravity-proxy
 # im Repo, manuell via llm-proxies/antigravity-proxy/scripts/start.sh.
-echo "==> [landscape] LLM-Proxies: kein Autostart (Code bleibt unter llm-proxies/)..."
+echo "==> [landscape] LLM-Proxy: kein Autostart (Code bleibt unter llm-proxies/)..."
 
 echo "==> [landscape] Go-Toolchain installieren (antigravity-proxy-Build + Go-Checks)..."
 # antigravity-proxy ist Go und braucht das Binary vor Ort (liegt nicht im Git).

@@ -5,17 +5,17 @@ gilt für **jede** opencode-Session, unabhängig von Agent **und** Modell.
 
 ## Tool-Namen
 
-- Verwende **nur** die Werkzeuge, die dir im Request deklariert sind (`read`,
-  `write`, `edit`, `bash`, `glob`, `grep`, `task`, `webfetch`,
-  `opencode-sessions_*`, `question`, `todowrite`).
+- Verwende **nur** die Werkzeuge, die dir im Request deklariert sind (z. B.
+  `read`, `write`, `edit`, `shell`/`bash`, `glob`, `grep`, `subagent`/`task`,
+  `webfetch`, `opencode-sessions_*`, `question`, `todowrite`).
 - **`open` ist nicht dein Werkzeug** — in opencode gibt es dieses Tool nicht.
   Ebenso nicht: `open_url`, `open_ul`, `browse`, `web.run`, `web.search`,
   `execute_sandbox_code`, `code_interpreter`, `sandbox`, `run_code`. Sie
   gehören zu anderen Chat-Oberflächen, nicht zu diesem Werkzeugsatz.
 - **Konsequenz:** Dateien/Verzeichnisse lesen → `read` mit **absolutem** Pfad.
   URLs abrufen → `webfetch` mit vollständiger `https://…`-URL. Befehle und
-  Tests → `bash`. Niemals einen lokalen Pfad an `webfetch`, niemals `read` mit
-  einer URL.
+  Tests → `shell`/`bash`. Niemals einen lokalen Pfad an `webfetch`, niemals `read`
+  mit einer URL.
 - **Bei „File not found" den Pfad korrigieren, nicht wiederholen.** Die Meldung
   enthält den naheliegenden Kandidaten („Did you mean …?") — übernimm ihn.
   Ebenso `command not found`/`Invalid argument`: das *Argument* ist falsch,

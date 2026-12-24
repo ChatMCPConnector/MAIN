@@ -38,7 +38,7 @@ In einem Terminal im Codespace:
 
 ```bash
 cd /workspaces
-git clone MAIN.backup.bundle MAIN-restored
+git clone MAIN.bundle MAIN-restored
 rm -rf MAIN.old
 mv MAIN MAIN.old            # altes (leeres/minimales) Repo beiseite
 mv MAIN-restored MAIN       # Bundle-Inhalt an den kanonischen Platz
@@ -81,7 +81,7 @@ Danach: Codespace einmal **Rebuild** (oder weiterarbeiten) — alles läuft wie 
 ### 5. Aufräumen (optional)
 
 ```bash
-rm -rf /workspaces/MAIN.old /workspaces/MAIN.backup.bundle
+rm -rf /workspaces/MAIN.old /workspaces/MAIN.bundle /workspaces/MAIN.backup.bundle
 ```
 
 ---

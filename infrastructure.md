@@ -11,20 +11,19 @@ Codespaces-Secrets, danach läuft alles automatisch (`postCreateCommand` →
 
 **Doku-Aufteilung:** `README.md` = kurze öffentliche Übersicht (GitHub).
 Diese Datei (`infrastructure.md`) = **vollständige Doku** (Layout + Betrieb +
-Secrets-Modell + Changelog). `AGENTS.md` = Verhaltensregeln für Agenten
-(wird von opencode automatisch gelesen).
+Secrets-Modell). Die Historie liegt in `infra/docs/changelog.md`. `AGENTS.md` =
+Verhaltensregeln für Agenten (wird von opencode automatisch gelesen).
 
 ## Layout — was wozu gehört
 
 | Pfad | Zweck |
 |---|---|
 | `.devcontainer/` | devcontainer.json + setup.sh (läuft automatisch bei jedem Codespace-Bau), start-on-boot.sh. **Kein autosave-daemon** (Nutzerentscheidung 2026-09-27, siehe Changelog) |
-| `.opencode/` | opencode-Config: opencode.json (Provider/MCP), tui.json (v1) |
+| `.opencode/` | opencode-Config: opencode.json (Provider/MCP), tui.json (v1), plugins/, INSTRUCTIONS.md |
 | `config/` | secrets.enc (verschlüsseltes Bundle) + Manifest + passphrase (Klartext, bewusst); `opencode-cli.json` = v2-TUI-Config |
-| `infra/` | **Werkzeugkasten:** `scripts/` (save/auth/secrets/ports/browser-*.sh, aliases.sh, verify-codespace.sh), `mcp/` (opencode-sessions MCP), `docs/` (Reverse-Engineering-Doku) |
+| `infra/` | **Werkzeugkasten:** `scripts/` (save/auth/secrets/ports/browser-*.sh, aliases.sh, verify-codespace.sh), `mcp/` (opencode-sessions MCP), `docs/` (Changelog, RESTORE) |
 | `llm-proxies/` | **antigravity-proxy** (CloudCode OAuth, Port 9878); Code bleibt im Repo, **kein Autostart/Port-Forwarding** |
-
-| `.env` `.runtime/` | GITIGNORED — Klartext-Secrets (.env), Browser-Profil, Runtime (nie committen) |
+| `.env`, `.runtime/` | GITIGNORED — Klartext-Secrets (.env), Browser-Profil, Runtime (nie committen) |
 
 ## Schnellstart
 
@@ -209,18 +208,20 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
 - **Thinking-Budget-Overhead:** `antigravity-proxy` erzwang bei `claude-opus-4-6-thinking` standardmäßig ein `thinkingBudget: 8192`. Dadurch fielen bei jedem Zwischenschritt bis zu 8k Output-Tokens an.
 
 ### 3. Implementierte Gegenmaßnahmen für Claude/Opus
-1. **Aktueller OpenCode-Kontextvertrag:** `.opencode/opencode.json` setzt
-   `claude-opus-4-6` auf 100.000 Context- und 16.384 Output-Tokens; Sonnet ist
-   nicht mehr als aktives Modell konfiguriert. Gemini behält 1.000.000 Context-
-   Tokens. Die frühere 75.000/75000er Darstellung ist historisch.
-2. **Thinking-Budget neu kalibriert (Proxy-Ebene):**
-   In `llm-proxies/antigravity-proxy` wurde `ensureAntigravityThinkingDefaults` für Claude neu gestaffelt:
+1. **OpenCode-Kontextvertrag (historisch):** Der frühere Antigravity-Provider
+   in `.opencode/opencode.json` setzte `claude-opus-4-6` auf 100.000 Context-
+   und 16.384 Output-Tokens; mit der Provider-Entfernung am 2026-12-10 ist
+   diese Konfiguration entfallen. Aktiv ist inzwischen der TokenRouter-Free-
+   sowie der native opencode-Provider (Default `opencode/deepseek-v4.1-flash-free#max`).
+2. **Thinking-Budget kalibriert (Proxy-Ebene, Code bleibt im Repo):**
+   In `llm-proxies/antigravity-proxy` staffelt `ensureAntigravityThinkingDefaults`
+   die Claude-Budgets weiterhin so:
    - `none` / `off`: `budget = 0` (Thinking komplett aus, `ThinkingConfig: nil`)
    - `low` / `minimal`: `budget = 1024` Tokens
    - `medium` (Default): `budget = 2048` Tokens (ausgewogener Sweet-Spot)
    - `high`: `budget = 4096` Tokens (hartes Limit, der 8.192-Overkill ist deaktiviert)
-   In `.opencode/opencode.json` sind alle 4 Varianten (`none`, `low`, `medium`, `high`) wählbar,
-   Default steht auf `medium`.
+   Die früher in `.opencode/opencode.json` wählbaren Varianten
+   (`none`/`low`/`medium`/`high`) sind mit dem Provider entfallen.
 3. **Session-Hygiene:**
    In langen Sessions (>40k Tokens) keine kurzen Nachfragen stellen, sondern `/new` oder `/compact` nutzen.
 
@@ -308,8 +309,8 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
   - **Keine API für opencode:** es gibt keinen OpenAI-kompatiblen Endpoint und
     keinen Headless-Modus (einziges CLI-Kommando ist `login`); die interne
     `codebuff.com/api/v1/freebuff/session`-Admission wäre ein Shim, kein Weg.
-     Für gratis-Modelle in opencode bleiben die BYOK-Pools (Groq, OpenRouter
-     `:free`).
+     Für Gratis-Modelle in opencode bleiben die konfigurierten Provider
+     (native opencode-Free-Modelle, TokenRouter-Free).
   - **Copy/Paste wie opencode `mouse: false`:** Freebuff (opentui) schaltet beim
     Start Mouse-Reporting ein (`CSI ? 1000/1002/1003/1006/1015/1016 h`) — danach
     ist die native Textauswahl des Terminals tot, man kann nichts markieren und
@@ -334,15 +335,16 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
   - **Rückweg:** `rm -rf ~/.local/share/freebuff ~/.local/bin/freebuff ~/.config/manicode`
     (Bundle-Eintrag `freebuff-credentials.json` bleibt, ist nur ungenutzt).
 - **opencode ist gepinnt, mit EINER Quelle der Wahrheit:** dem
-  `@opencode-ai/plugin`-Dep in `.opencode/package.json`. Das ist genau die Version,
-  die opencode für seinen Plugin-Ladepfad selbst nachinstalliert — deshalb ist der
-  Pin auch der richtige: laufen beide auseinander, schreibt opencode den Dep beim
-  ersten TUI-Start um und der Codespace hinterlässt dauerhaft uncommittete
-  Änderungen. `.devcontainer/setup.sh` liest die Version von dort und installiert
+  `@opencode/cli`-Dep in `.opencode/package.json` (der Versions-Helfer
+  unterstützt für alte v1-Stände weiterhin `@opencode-ai/plugin`). Das ist
+  genau die Version, die opencode selbst nutzt — deshalb ist der Pin auch der
+  richtige: laufen beide auseinander, schreibt opencode den Dep beim ersten
+  TUI-Start um und der Codespace hinterlässt dauerhaft uncommittete Änderungen.
+  `.devcontainer/setup.sh` liest die Version von dort und installiert
   genau sie (`opencode.ai/install --version`); weicht die vorhandene Installation
   ab, aktualisiert setup.sh (Vergleich über `opencode-bin`, weil der
   Multi-Client-Wrapper `opencode` ersetzt). **Pin wechseln:**
-  **Aktueller Pin: `2.5.1`** (Stand 2026-12-10; Quelle `.opencode/package.json`,
+  **Aktueller Pin: `2.6.7`** (Stand 2026-12-24; Quelle `.opencode/package.json`,
   Dep `@opencode/cli` + `package-lock.json`) — die einzige Versionszahl im
   Repo. `./infra/scripts/opencode-version.sh bump` (Alias `ocver`) — updated Pin **und**
   Lock in einem Schritt, ein Commit. `ocver check` zeigt Repo-Pin / Lock /
@@ -364,13 +366,12 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
   Lock-Fehler zurück. Einzelschritte bleiben `ocver bump` + `ocver install` (z. B.
   wenn der Baum absichtlich nicht sauber ist).
   Bewusst **kein** Auto-Tracking: ein automatisch nachgeführter Pin würde bei jedem
-  Release das Repo verändern und über den Autosave-Daemon die Historie
-  beschreiben. Ein Codespace, ein Build — der laufende Server nutzt bis zum
-  Neustart seine alte Version.
+  Release das Repo verändern und ungefragte Commits erzeugen. Ein Codespace, ein
+  Build — der laufende Server nutzt bis zum Neustart seine alte Version.
 
 ### opencode v2 — Vollzogener Cutover (2026-10-21)
 
-- **v2.5.1 ist der aktive Default.** Der Repo-Pin steht auf `2.5.1`
+- **v2 ist der aktive Default; der Repo-Pin steht aktuell auf `2.6.7`**
   (`@opencode/cli`).
 - **DB-Schema v2:** `session_v2`/`session_message` statt `session`/`message`/`part`.
   Migrierte DBs behalten die v1-Tabellen; neue Sessions schreiben nur v2.
@@ -477,12 +478,12 @@ es räumt nur auf. `.github/` verschwindet damit aus dem Repo (es enthielt
 nur diese eine Datei).
 
 **Claude braucht nichts — weder eine Datei im Repo noch eine Config in `$HOME`.**
-Die Claude-Modelle laufen hier über den antigravity-Proxy **innerhalb von
-opencode** (`antigravity/claude-opus-4-6`, `claude-sonnet-4-6`): opencode ist der
-Client, und der liest `AGENTS.md`. Das Modell ist für die Kontextdatei
-irrelevant — Kontext stellt der **Client** zusammen, nicht das Modell, ein
-Modellname ändert daran nichts. Ein *eigener* Claude-Code-Client wäre mit diesem
-Proxy ohnehin nicht möglich: er spricht nur Gemini-nativ (`/v1beta`) und
+Die Claude-Modelle liefen früher über den antigravity-Proxy **innerhalb von
+opencode** (`antigravity/claude-opus-4-6`, `claude-sonnet-4-6`); dieser Provider
+ist seit 2026-12-10 aus opencode entfernt. Für die Kontextfrage gilt weiterhin:
+Kontext stellt der **Client** zusammen, nicht das Modell, ein Modellname ändert
+daran nichts. Ein *eigener* Claude-Code-Client wäre mit dem antigravity-Proxy
+ohnehin nicht möglich: er spricht nur Gemini-nativ (`/v1beta`) und
 OpenAI-kompatibel (`/v1/chat/completions`, `server.go:132-135`) und hat **kein**
 Anthropic-Messages-Endpoint — `/v1/messages` existiert nicht, und es gibt keinen
 Catch-all. Genau den braucht Claude Code.
@@ -609,7 +610,9 @@ Da xterm.js und VS Code keine Einstellung bieten, um das Mausrad im Terminal auf
 Sequenzen umzulegen, müssen die TUI-Anwendungen bzw. ihre Umhüllungen das Verhalten regeln:
 
 #### A. Wie Opencode aufgebaut ist (tastatur-first, native Config)
-Opencode besitzt eine eigene Keybinding-Konfiguration (`.opencode/tui.json`):
+Opencode besitzt eine eigene Keybinding-Konfiguration — v1 in `.opencode/tui.json`,
+v2 in `config/opencode-cli.json` (von `setup.sh` nach `~/.config/opencode/cli.json`
+installiert; die Keybinds sind 1:1 gemappt):
 ```json
 {
   "mouse": false,
@@ -697,15 +700,20 @@ ELF), alle mit **Mustersuche statt Namenssuche** und alle mit der Regel
      Schreibbanner nie berührt.
    * **In Menüs & Modaldialogen (Pfeiltasten 100% nativ):**
      - **Slash-Menü (`/`):** Erkannt über `text.startswith("/")` → Pfeiltasten nativ für die Befehlsauswahl.
-     - **Modale Screens (`/history`, `/model`):** Erkannt über Befehl und Screen-Muster
+     - **Modale Screens (`/history`, `/model`):** Erkannt über Screen-Muster
        (`Select a chat to resume`, `Search chats...`, `choose model`) → Pfeiltasten nativ für die Listenauswahl.
      - **Agenten-Fragen (`ask_user` / OptionsList, 1..N Fragen):**
-       Erkannt über Screen-Muster (`Enter select`, `Type your own answer`, `(Select multiple options)`, `↑↓ navigate`).
+       Erkannt über Screen-Muster (`questions for you`, `Close ✕`, `(click to answer)`,
+       `Type your own answer`, `Select multiple options`, `Type your answer...`).
        Pfeiltasten bleiben nativ.
       - **Multi-Fragen-Unterstützung (Frage 1 → 2 → 3...):**
         Enter schließt den Fragenmodus bewusst **nicht** (da Enter von Frage 1 zu Frage 2, 3 etc. springt!).
-        Erst wenn alle Fragen abgeschlossen sind (`Your answer:`, `Your answers:`) oder der Nutzer mit Esc / Strg+C
-        abbricht, schaltet der Filter zurück auf PageUp/Down im Chat.
+        Erst wenn alle Fragen abgeschlossen sind (`Your answer:`, `Your answers:`, `You skipped the`,
+        `User answered:`, `User skipped`) oder der Nutzer mit Esc / Strg+C abbricht, schaltet der Filter
+        zurück auf PageUp/Down im Chat.
+   * **Schalter:** Default (`auto`): Chat → PageUp/PageDown, Menüs nativ;
+     `FREEBUFF_ARROW_PAGE=1`: alle Pfeile → PageUp/PageDown (Diagnose);
+     `FREEBUFF_NO_ARROW_PAGE=1`: Pfeile überall nativ.
     * **Wort-Navigation und Wort-Löschung (Strg+Links/Rechts, Strg+Backspace):**
       - Standard-Terminals (xterm.js / VS Code) senden `Strg+Links` als `\x1b[1;5D`, `Strg+Rechts` als `\x1b[1;5C` und `Strg+Backspace` als `\x08` (ASCII BS).
       - Freebuff (opentui) unterstützt intern Wortsprünge nur über Alt/Option (`\x1b[1;3D`, `\x1b[1;3C`) und Wortlöschen über `Ctrl+W` (`\x17`) / Alt+Backspace (`\x1b\x7f`).
@@ -807,9 +815,9 @@ Bann nicht mehr, genau dann wird das Backup gebraucht.
   neu autorisiert. Beim Einrichten (noch im Testing-Modus) war zusätzlich ein
   **Testnutzer**-Eintrag nötig, sonst `403 access_denied` (live erlebt).
 - **Trigger:** `save.sh` ruft nach jedem erfolgreichen Push den Backup-Hook
-  auf — damit sichert auch der Autosave-Daemon (alle 30 Min) automatisch nach
-  Drive. Fehlt die rclone-Auth, überspringt sich der Hook selbst (Push-Erfolg
-  wird nie gefährdet).
+  auf — ein anderer Auslöser existiert nicht (kein Daemon, kein Timer). Fehlt
+  die rclone-Auth, meldet `save.sh` das nach dem Push (der Push-Erfolg wird
+  nie gefährdet).
 - **rclone** v1.75.1 (gepinnt): `infra/scripts/rclone-install.sh`, automatisch
   via `setup.sh` nach `/usr/local/bin` (ephemeral, wird je Codespace neu
   installiert).
@@ -866,13 +874,11 @@ Die Git-Identität des neuen Accounts entsteht automatisch aus dem PAT
 (`auth.sh setup`), der opencode-Pin ist im Repo (`ocver check`).
 
 **Nachweis, dass die Kette steht:** `./infra/scripts/verify-codespace.sh`
-(20 read-only Checks inkl. echter LLM-Calls auf beiden Proxys, `--live` zusätzlich
-`keys.sh doctor`). Am 2026-09-26 in einem wirklich frischen Codespace:
-**20 PASS, 0 FAIL** — inklusive Nachweis, dass `setup.sh` venv, `.env`, rclone
-und beide Proxys selbst gebaut und gestartet hat (Artefakt-mtimes ≈
-Codespace-Erstellung, Prozesslaufzeiten ≈ Uptime). Zwei Befunde kamen nur
-dadurch heraus: `opencode` war im interaktiven Terminal nicht im PATH (jetzt
-von `setup.sh` selbst gesetzt) und der Unlock konnte bei fehlender Passphrase
+(read-only; prüft im Codespace die ganze Kette, `--code` nur den Quellcode).
+Am 2026-12-24: **34 PASS, 0 FAIL, 2 SKIP** (im `--code`-Modus 20 PASS, 0 FAIL,
+16 SKIP). Zwei Boot-Fehler wurden am 2026-09-26 in einem frischen Codespace
+gefunden und behoben: `opencode` war im interaktiven Terminal nicht im PATH
+(setzt `setup.sh` jetzt selbst) und der Unlock konnte bei fehlender Passphrase
 endlos auf eine Eingabe warten (jetzt non-interaktiv, `SECRETS_NO_PROMPT=1`).
 
 Nicht mitkommen, aber rekonstruierbar: Browser-Profil, Ports.
@@ -885,7 +891,7 @@ Der antigravity-proxy-Code liegt im Repo.
 | Codespace-**Neuerstellung** (Rebuild) | `postCreateCommand` → `setup.sh` | Voll-Setup: Pakete, opencode, uv, Secrets-Unlock, Git-Auth, Browser, MCP-Registrierung (keine LLM-Proxies, kein opencode-Server, keine Watchdogs) |
 | Codespace-**Resume** (Stopp→Start, Idle/Über Nacht) | `postStartCommand` → `start-on-boot.sh` | Secrets-Unlock bei Bedarf (`tokenrouter.key` fehlt); sonst nichts |
 | Laufzeit (opencode v2) | Managed Service von opencode | Startet bei Bedarf mit der opencode-CLI/TUI selbst; dynamischer Loopback-Port, kein fester Port, kein Daemon aus diesem Repo |
-| Laufzeit (manuelle Dienste) | `antigravity-proxy/scripts/start.sh` / `browser-start.sh` | Nur auf ausdrücklichen Aufruf; `antigravity-proxy` (`9878`) und Browser/VNC (`6082`/`5920`) sind unten dokumentiert |
+| Laufzeit (manuelle Dienste) | `llm-proxies/antigravity-proxy/scripts/start.sh` / `infra/scripts/browser-start.sh` | Nur auf ausdrücklichen Aufruf; `antigravity-proxy` (`9878`) und Browser/VNC (`6082`/`5920`) sind unten dokumentiert |
 | ~~Idle-Schutz (offene Commits vor Shutdown sichern)~~ | ~~`autosave-daemon.sh`~~ | Alle 30 Min: prüft auf uncommittete Änderungen oder ungepushte Commits → `save.sh` (add -A, commit, pull --rebase, push). Kein leerer Commit-Spam. Start via start-on-boot.sh + setup.sh, Lockfile `/tmp/opencode/autosave-daemon.lock`, Log `/tmp/opencode/autosave.log`. Shell: `autosave {status|start|stop|log}` |
 
 **Boot-Härtung (2026-10-01):** `start-on-boot.sh` ruft `secrets.sh unlock` mit

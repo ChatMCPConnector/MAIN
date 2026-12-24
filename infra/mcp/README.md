@@ -78,22 +78,15 @@ Session noch eine laufende opencode-Instanz.
 
 ## Schnellstart & Installation
 
-1. Entpacke das Zip-Archiv in dein gewünschtes Verzeichnis, z.B.:
-   ```bash
-   mkdir -p ~/.config/opencode/mcp/opencode-sessions
-   unzip opencode-sessions-mcp.zip -d ~/.config/opencode/mcp/opencode-sessions/
-   ```
+Der Server liegt in diesem Repo unter `infra/mcp/opencode-sessions-mcp.js`.
+`.devcontainer/setup.sh` registriert ihn automatisch in `.opencode/opencode.json`
+(und in `~/.config/opencode/opencode.json`, falls vorhanden).
 
-2. Stelle sicher, dass die Datei ausführbar ist:
-   ```bash
-   chmod +x ~/.config/opencode/mcp/opencode-sessions/opencode-sessions-mcp.js
-   ```
-
-3. Teste den manuellen Start über die Kommandozeile (sollte auf STDIN warten):
-   ```bash
-   node ~/.config/opencode/mcp/opencode-sessions/opencode-sessions-mcp.js
-   ```
-   *(Mit `Strg+C` beenden).*
+Manueller Test über die Kommandozeile (sollte auf STDIN warten):
+```bash
+node /workspaces/MAIN/infra/mcp/opencode-sessions-mcp.js
+```
+*(Mit `Strg+C` beenden).*
 
 ---
 
@@ -206,7 +199,7 @@ Ruft Metadaten, Statistiken, Tokenverbrauch und Kosten einer konkreten Session a
   "title": "Bugfix Authentifizierung",
   "directory": "/workspaces/mein-projekt",
   "parent_id": null,
-  "model": "antigravity/gemini-3.8-flash",
+  "model": "opencode/deepseek-v4.1-flash-free",
   "agent": "build",
   "messages": 14,
   "todos": 3,

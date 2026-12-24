@@ -13,11 +13,12 @@
 #   der Installation, damit ein Session-Abbruch mitten im Update keinen
 #   ungepushten Pin hinterlaesst. Wiederholbar/idempotent.
 #
-# Warum überhaupt ein Skript: opencode installiert den @opencode-ai/plugin-Dep in
-# .opencode/ in SEINER eigenen Version nach. Läuft opencode eine andere Version als
-# die im Repo deklarierte, schreibt es den Dep beim ersten TUI-Start um (beobachtet
-# 2026-09-26: package.json + package-lock.json, direkt nach `opencode attach`) und
-# hinterlässt dauerhaft uncommittete Änderungen. Der Pin ist deshalb genau die
+# Warum überhaupt ein Skript: opencode schreibt seinen CLI/Plugin-Dep in .opencode/
+# in SEINER eigenen Version nach (heute @opencode/cli; ältere v1-Stände nutzten
+# @opencode-ai/plugin). Läuft opencode eine andere Version als die im Repo
+# deklarierte, schreibt es den Dep beim ersten TUI-Start um (beobachtet
+# 2026-09-26: package.json + package-lock.json) und hinterlässt dauerhaft
+# uncommittete Änderungen. Der Pin ist deshalb genau die
 # Version, die opencode selbst nachinstallieren würde — dann ist der Schreibvorgang
 # ein No-op. Source of truth ist der Dep in .opencode/package.json; .devcontainer/
 # setup.sh liest ihn von dort, es gibt keine zweite Zahl.

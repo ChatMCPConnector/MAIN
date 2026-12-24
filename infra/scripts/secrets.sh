@@ -22,8 +22,8 @@
 # ROBUSTHEIT (2026-09-26): Der Unlock probiert ALLE verfügbaren Passphrase-Kandidaten
 # durch, bis einer das Bundle entschlüsselt. Grund: In einem Account war
 # LANDSCAPE_PASSPHRASE versehentlich mit dem PAT befüllt. Das Bundle ließ sich damit
-# nicht öffnen, die Key-Dateien blieben aus -> opencode startete nicht mehr
-# ("bad file reference: {file:~/.config/landscape/nvidia-nim.key}"). Jetzt gewinnt
+# nicht öffnen, die Key-Dateien blieben aus -> der Provider blieb unautorisiert
+# ("bad file reference" für tokenrouter.key). Jetzt gewinnt
 # der Kandidat, der tatsächlich entschlüsselt, und config/passphrase ist der
 # zuverlässige Fallback. Kandidaten, die nach einem PAT aussehen, werden verworfen.
 set -euo pipefail

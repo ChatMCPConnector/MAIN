@@ -24,13 +24,17 @@ alias csecret='bash /workspaces/MAIN/infra/scripts/codespace-secret.sh'
 
 # Praktisch beim Umzug: zeigt was NICHT im Git ist und damit verloren ginge
 landscape-diff() {
-  echo "== Nur noch im Secrets-Bundle (config/secrets.enc), nicht im Git: =="
-  echo "   ~/.config/landscape/pat"
-  echo "   ~/.local/share/opencode/auth.json"
-  echo "   .env"
+  local root
+  root="$(git rev-parse --show-toplevel 2>/dev/null || echo .)"
+  echo "== Im Secrets-Bundle (config/secrets.enc) gesichert, nicht im Git: =="
+  if [ -f "$root/config/secrets.manifest" ]; then
+    sed 's/^/   /' "$root/config/secrets.manifest"
+  else
+    echo "   (config/secrets.manifest fehlt)"
+  fi
   echo ""
   echo "== opencode-Config lebt im Repo (.opencode/). =="
   echo ""
   echo "== Git-Status: =="
-  git -C "$(git rev-parse --show-toplevel 2>/dev/null || echo .)" status -sb
+  git -C "$root" status -sb
 }
