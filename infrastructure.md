@@ -164,6 +164,13 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
   `session_v2` automatisch, liest v2 aus `session_v2`/`session_message` und
   entfernt in migrierten DBs auch die v1-Altzeilen. Details: `infra/mcp/README.md`.
 - `agent/glm2api.md`: Arbeits-Subagent fest auf `glm2api/glm-5.3` (Haupt-Proxy).
+- `plugins/nul-guard/index.ts`: entfernt NUL-Bytes (`U+0000`) aus Tool-Ergebnissen
+  (vor dem Speichern), Prompt-Eingaben und allen ausgehenden Session-Anfragen
+  (`context`/`compaction`/`generate`/`title`). Hintergrund: TokenRouter lehnt
+  Prompts mit NUL mit HTTP 400 ab (`Prompt text cannot contain a NUL (U+0000)
+  character`); ein einziger Binär-Tool-Output (z. B. `grep` auf `opencode-bin`
+  oder ein ZIP-Download) vergiftete sonst die Session-Historie dauerhaft.
+  Ersetzt NUL durch sichtbares `\x00`, Historie bleibt unverändert.
 - `tui.json`: Maus-Capture **aus** (`mouse: false` ist Absicht: sobald eine App
   Mouse-Reporting einschaltet, behandelt das Terminal Mausereignisse als
   App-Eingaben — Text markieren und kopieren geht dann nicht mehr.
