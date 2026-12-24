@@ -9,7 +9,7 @@
   "containerEnv": {
     "TZ": "Europe/Berlin"
   },
-  "forwardPorts": [4096, 6082, 8001, 9878],
+  "forwardPorts": [4096, 6082, 8001],
   "portsAttributes": {
     "4096": {
       "label": "opencode-Server",
@@ -21,10 +21,6 @@
     },
     "8001": {
       "label": "glm2api",
-      "onAutoForward": "silent"
-    },
-    "9878": {
-      "label": "antigravity-proxy",
       "onAutoForward": "silent"
     },
     "2000": {

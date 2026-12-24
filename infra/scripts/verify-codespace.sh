@@ -162,8 +162,18 @@ check_layer chain "glm2api antwortet"        bash -c '
       -d "{\"model\":\"glm-5.3\",\"messages\":[{\"role\":\"user\",\"content\":\"say OK\"}],\"max_tokens\":8}")
   printf "%s" "$r" | grep -q "\"content\"" || { echo "keine content-Antwort"; exit 1; }
   echo "glm-5.3 liefert Antwort"'
-check_layer chain "antigravity Health"       bash -c 'curl -fsS -m 10 -o /dev/null http://127.0.0.1:9878/v1/models && echo "GET /v1/models ok"'
-# Der Proxy bleibt als Dienst im Repo, ist aber kein opencode-Provider mehr. Ein
+# antigravity-proxy ist seit 2026-12-24 kein Autostart-Dienst mehr (Code bleibt
+# unter llm-proxies/antigravity-proxy, manuell startbar). Deshalb wird er im
+# chain-Modus nur geprüft, wenn er tatsächlich auf 9878 lauscht — sonst SKIP
+# statt FAIL. Läuft er und antwortet nicht, bleibt es rot.
+if [ "$MODE" = "code" ]; then
+  skipt "antigravity Health" "uebersprungen (--code: nur Quellcode)"
+elif ! ss -tln 2>/dev/null | grep -q ':9878 '; then
+  skipt "antigravity Health" "nicht gestartet (kein Autostart mehr; Code bleibt im Repo)"
+else
+  check "antigravity Health" bash -c 'curl -fsS -m 10 -o /dev/null http://127.0.0.1:9878/v1/models && echo "GET /v1/models ok"'
+fi
+# Der Proxy bleibt als Code im Repo, ist aber kein opencode-Provider mehr. Ein
 # fehlendes Google-Abonnement (403 SUBSCRIPTION_REQUIRED) ist Account-Status,
 # kein Code-Defekt — deshalb SKIP statt FAIL; jeder andere Fehler bleibt rot.
 # Den Admin-Key liest der Check aus EINER Quelle: dem Startskript des Proxys.
@@ -202,6 +212,8 @@ check_antigravity_call() {
 }
 if [ "$MODE" = "code" ]; then
   skipt "antigravity antwortet" "uebersprungen (--code: nur Quellcode)"
+elif ! ss -tln 2>/dev/null | grep -q ':9878 '; then
+  skipt "antigravity antwortet" "nicht gestartet (kein Autostart mehr; Code bleibt im Repo)"
 else
   check_antigravity_call
 fi

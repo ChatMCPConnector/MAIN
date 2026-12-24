@@ -306,8 +306,10 @@ else
     || echo "    WARN: Autostart fehlgeschlagen — manuell: ./llm-proxies/rebuild.sh --start"
 fi
 
-echo "==> [landscape] Go-Toolchain installieren (antigravity-proxy-Build)..."
+echo "==> [landscape] Go-Toolchain installieren (antigravity-proxy-Build + Go-Checks)..."
 # antigravity-proxy ist Go und braucht das Binary vor Ort (liegt nicht im Git).
+# Der Proxy wird seit 2026-12-24 nicht mehr automatisch gestartet; Go bleibt für
+# manuellen Build/Start und die Go-Checks (make lint-go / test-go) installiert.
 # start.sh erwartet go unter /usr/local/go/bin/go (Fallback-Pfad dort).
 if [ -x /usr/local/go/bin/go ]; then
   echo "    Go schon vorhanden: $(/usr/local/go/bin/go version)."
@@ -322,17 +324,9 @@ else
     && echo "    Go ${GO_VERSION} nach /usr/local/go installiert." \
     || echo "    WARN: Go-Install fehlgeschlagen — antigravity-Build evtl. nicht möglich."
 fi
-
-echo "==> [landscape] LLM-Proxy antigravity-proxy wiederherstellen & starten..."
-if ss -tln | grep -q ":9878 "; then
-  echo "    Port 9878 belegt — antigravity-proxy läuft bereits."
-else
-  if [ -x "$REPO_ROOT/llm-proxies/antigravity-proxy/scripts/start.sh" ]; then
-    bash "$REPO_ROOT/llm-proxies/antigravity-proxy/scripts/start.sh" \
-      && echo "    antigravity-proxy läuft." \
-      || echo "    WARN: antigravity-proxy Start fehlgeschlagen."
-  fi
-fi
+# antigravity-proxy wird bewusst NICHT mehr automatisch gestartet (Entscheidung
+# 2026-12-24): Code bleibt unter llm-proxies/antigravity-proxy, manuell via
+# llm-proxies/antigravity-proxy/scripts/start.sh.
 
 # CVE-Wächter (PLAN Stufe 6). Gepinnt und pruefsummenverifiziert — siehe Skript.
 # Nur für `make deps-audit` nötig, nicht für den Betrieb; deshalb der Fehler
@@ -353,7 +347,7 @@ else
   fi
 fi
 
-echo "==> [landscape] Proxy-Watchdog starten (hält glm2api und antigravity-proxy am Leben)..."
+echo "==> [landscape] Proxy-Watchdog starten (hält glm2api und opencode-server am Leben)..."
 # Watchdog auch beim Codespace-Bau/Rebuild starten (postStartCommand macht es bei
 # jedem Start zusätzlich). setsid, damit devcontainer-cli ihn nicht mitkillt.
 mkdir -p /tmp/opencode
