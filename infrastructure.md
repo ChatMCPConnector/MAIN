@@ -47,7 +47,7 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
 
 ## Enthalten
 
-- Ports 3000/8000 (Apps), 4096 (opencode-Server für Multi-Client), 6082/5920 (Browser-VNC, nur lokal); `8001` (glm2api) und `9878` (antigravity-proxy) nur bei manuellem Start — kein Autostart, kein Port-Forwarding mehr
+- Ports 3000/8000 (Apps); `4096` (opencode-Server, nur v1-Fallback — v2 nutzt den Managed Service ohne 4096) und `6082` (noVNC, nur nach `browser-start.sh`) sind in VS Code geforwardet; `8001` (glm2api) und `9878` (antigravity-proxy) nur bei manuellem Start — kein Autostart, kein Port-Forwarding mehr
 - opencode, Default-Modell `opencode/deepseek-v4.1-flash-free#max` (Free-Modell, Reasoning-Variante `max`; Antigravity ist dort entfernt, der Proxy unter `llm-proxies/` bleibt)
 - Freebuff CLI: kostenloser, werbefinanzierter Coding-Agent, **ohne
   Versions-Pin** (`freebuff@latest`, Entscheidung 2026-09-27), liegt wie opencode
@@ -295,7 +295,8 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
 - **Kanonisch ist:** gepinnte Version im Repo + reproduzierbares Skript.
   PID-/Port-Ausgaben sind ephemeral — vor Wiederverwendung einmal prüfen
   (`pgrep`, `ss`, `curl`), nie als Blocker oder Dauerzustand dokumentieren.
-- **Kanonische Codespace-Ports (2 Dienste):** Port `4096` (opencode-Server), Port `6082` (noVNC Browser). In `.devcontainer/devcontainer.json` und `.vscode/settings.json` via `forwardPorts` + `portsAttributes` + `remote.autoForwardPorts: true` + `remote.autoForwardPortsSource: "process"` und `remote.restoreForwardedPorts: false` verdrahtet: Die 2 Dauer-Dienste bleiben permanent geforwarded; neue temporäre Dev-Server (z.B. Web-Apps auf 3000/5173) werden während ihrer aktiven Laufzeit automatisch erkannt und nach Prozessende sofort wieder sauber aus dem Ports-Panel entfernt. Interne Sockets (2000, 5900, 5920) werden ignoriert. Die LLM-Proxy-Ports `8001` (glm2api) und `9878` (antigravity-proxy) sind bewusst nicht mehr geforwardet und werden nicht mehr automatisch gestartet.
+- **Port-Forwarding (2 Ports):** `4096` (opencode-Server) und `6082` (noVNC Browser). In `.devcontainer/devcontainer.json` und `.vscode/settings.json` via `forwardPorts` + `portsAttributes` + `remote.autoForwardPorts: true` + `remote.autoForwardPortsSource: "process"` und `remote.restoreForwardedPorts: false` verdrahtet: Die 2 Dauer-Ports bleiben permanent geforwarded; neue temporäre Dev-Server (z.B. Web-Apps auf 3000/5173) werden während ihrer aktiven Laufzeit automatisch erkannt und nach Prozessende sofort wieder sauber aus dem Ports-Panel entfernt. Interne Sockets (2000, 5900, 5920) werden ignoriert. Die LLM-Proxy-Ports `8001` (glm2api) und `9878` (antigravity-proxy) sind bewusst nicht mehr geforwardet und werden nicht mehr automatisch gestartet.
+- **Was beim Codespace-Start tatsächlich lauscht:** Automatisch gestartet werden nur die Watchdogs (`proxy-watchdog.sh`, `config-watchdog.sh`; sie lauschen selbst auf keinem Port) und der opencode-Server-Start (`4096` bei v1). Unter opencode v2 ist `opencode-server.sh start` ein No-op (Managed Service, kein fester 4096-Listener). **Nicht** gestartet werden `glm2api` (`8001`), `antigravity-proxy` (`9878`) und der Browser-/VNC-Stack (`6082`/`5920`; nur manuell via `./infra/scripts/browser-start.sh`).
 - **Bindung der LLM-Proxies:** Beide Proxys laufen/binden bei manuellem Start
   **ausschließlich auf Loopback** — glm2api auf `127.0.0.1:8001`,
   antigravity-proxy auf `127.0.0.1:9878`. Das Codespace-Port-Forwarding
