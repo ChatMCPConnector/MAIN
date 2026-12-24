@@ -150,8 +150,6 @@ cmd_lock() {
   # Bundle — sonst überschreibt sie beim nächsten Unlock den echten Wert.
   [ -s "$HOME/.config/landscape/pat" ] && { cp "$HOME/.config/landscape/pat" "$stage/files/pat"; found=1; }
   [ -s "$HOME/.config/antigravity-oauth-proxy/oauth_creds.json" ] && { cp "$HOME/.config/antigravity-oauth-proxy/oauth_creds.json" "$stage/files/antigravity-oauth_creds.json"; found=1; }
-  [ -s "$HOME/.config/landscape/chatglm-refresh-token" ] && { cp "$HOME/.config/landscape/chatglm-refresh-token" "$stage/files/chatglm-refresh-token"; found=1; }
-  missing_or_empty "$HOME/.config/landscape/chatglm-refresh-token" && [ -f ".secrets/chatglm-refresh-token" ] && { cp ".secrets/chatglm-refresh-token" "$stage/files/chatglm-refresh-token"; found=1; }
   # TokenRouter-API-Key: von .opencode/opencode.json per {file:...} referenziert.
   [ -s "$HOME/.config/landscape/tokenrouter.key" ] && { cp "$HOME/.config/landscape/tokenrouter.key" "$stage/files/tokenrouter.key"; found=1; }
   [ -s "$HOME/.local/share/opencode/auth.json" ] && { cp "$HOME/.local/share/opencode/auth.json" "$stage/files/opencode-auth.json"; found=1; }
@@ -203,10 +201,6 @@ cmd_unlock() {
   if [ -f "$stage/files/opencode-auth.json" ] && missing_or_empty "$HOME/.local/share/opencode/auth.json"; then
     mkdir -p "$HOME/.local/share/opencode" && cp "$stage/files/opencode-auth.json" "$HOME/.local/share/opencode/auth.json" && chmod 600 "$HOME/.local/share/opencode/auth.json"
     echo "    opencode-Login wiederhergestellt."
-  fi
-  if [ -f "$stage/files/chatglm-refresh-token" ] && missing_or_empty "$HOME/.config/landscape/chatglm-refresh-token"; then
-    mkdir -p "$HOME/.config/landscape" && cp "$stage/files/chatglm-refresh-token" "$HOME/.config/landscape/chatglm-refresh-token" && chmod 600 "$HOME/.config/landscape/chatglm-refresh-token"
-    echo "    ChatGLM-Refresh-Token wiederhergestellt."
   fi
   if [ -f "$stage/files/tokenrouter.key" ] && missing_or_empty "$HOME/.config/landscape/tokenrouter.key"; then
     mkdir -p "$HOME/.config/landscape" && cp "$stage/files/tokenrouter.key" "$HOME/.config/landscape/tokenrouter.key" && chmod 600 "$HOME/.config/landscape/tokenrouter.key"

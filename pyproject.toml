@@ -1,19 +1,14 @@
 # Root-Projekt für MAIN-eigenes Python (PLAN Stufe 3).
 #
 # Wozu: `infra/scripts/*.py` war die einzige Python-Fläche ohne jedes Werkzeug
-# — kein ruff, kein mypy, kein Test. llm-proxies/glm2api hat alles davon, aber
-# das ist ein Vendor-Baum mit eigener Umgebung; ein Root-Projekt ist die
-# sauberere Grenze.
+# — kein ruff, kein mypy, kein Test. Ein Root-Projekt ist die saubere Grenze.
 #
 # Bewusst ein *Werkzeug*-Projekt: `package = false` heißt kein Build, kein
 # Packaging, kein Wheel. Es liefert nur eine aufgelöste Umgebung für
-# `uv run ruff|mypy|pytest`. Der Vendor-Baum bleibt unberührt — dort greift
-# weiterhin llm-proxies/glm2api/pyproject.toml, weil uv immer die nächstgelegene
-# pyproject.toml nimmt.
+# `uv run ruff|mypy|pytest`.
 #
 # Abgrenzung per exclude/extend-exclude: ohne das würde ein `ruff check` aus dem
-# Repo-Root den ganzen Vendor-Baum mitlinten (das war in Stufe 0 genau der
-# Grund, das Makefile pfad-scoped zu bauen).
+# Repo-Root die Vendor-Baeume (z.B. antigravity-proxy) mitlinten.
 
 [project]
 name = "main-infra"
@@ -25,9 +20,8 @@ dependencies = []
 [tool.uv]
 package = false
 
-# Gepinnt, exakt — dieselbe Begründung wie D-12 in glm2api/pyproject.toml:
-# mit `>=` haengt der Build an der Laune des Tages. `uv.lock` ist die
-# aufgeloeste Wahrheit.
+# Gepinnt, exakt — Build-Abhaengigkeiten haengen nicht an der Laune des Tages.
+# `uv.lock` ist die aufgeloeste Wahrheit.
 [dependency-groups]
 dev = [
   "mypy==1.18.2",
@@ -38,15 +32,15 @@ dev = [
 
 [tool.ruff]
 target-version = "py314"
-# Nur MAIN-eigenes Python. Die Vendor-Baeume (glm2api, antigravity)
-# haben ihre eigenen Konfigurationen und werden hier bewusst nicht angefasst.
+# Nur MAIN-eigenes Python. Die Vendor-Baeume (antigravity) haben ihre eigene
+# Konfiguration und werden hier bewusst nicht angefasst.
 extend-exclude = [
   "llm-proxies",
   ".runtime",
   ".venv",
   "node_modules",
 ]
-# Default-Regelsatz E4/E7/E9/F wie in glm2api: findet toten Code, bestraft aber
+# Default-Regelsatz E4/E7/E9/F: findet toten Code, bestraft aber
 # die bewusst dynamischen Strukturen in freebuff-pty.py nicht.
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]
@@ -63,8 +57,7 @@ warn_unused_configs = true
 no_implicit_optional = true
 
 [tool.pytest.ini_options]
-# Nur infra-Tests. Ohne testpaths wuerde ein `pytest` aus dem Repo-Root die
-# 1750 glm2api-Tests mitschleppen und sie in der falschen Umgebung ausfuehren.
+# Nur infra-Tests.
 testpaths = ["infra/tests"]
 addopts = "-ra --strict-markers"
 
@@ -75,7 +68,6 @@ branch = true
 [tool.coverage.report]
 # Hier KEIN Floor. Der Floor steckt in infra/coverage-floor.rc und gilt fuer
 # die Gesamtheit der eingeschlossenen Dateien (fail_under = 90 auf TOTAL).
-#
 # Ausgeschlossen (`omit` in coverage-floor.rc, nicht hier): freebuff-pty.py
 # (PTY + Subprozesse, ueber eine Mock-Session nur teilweise sinnvoll testbar —
 # eine hohe Zahl waere Pseudosicherheit).

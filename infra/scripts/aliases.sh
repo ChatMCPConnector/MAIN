@@ -25,7 +25,7 @@ alias csecret='bash /workspaces/MAIN/infra/scripts/codespace-secret.sh'
 # Praktisch beim Umzug: zeigt was NICHT im Git ist und damit verloren ginge
 landscape-diff() {
   echo "== Nur noch im Secrets-Bundle (config/secrets.enc), nicht im Git: =="
-  echo "   ~/.config/landscape/pat, chatglm-refresh-token"
+  echo "   ~/.config/landscape/pat"
   echo "   ~/.local/share/opencode/auth.json"
   echo "   .env"
   echo ""

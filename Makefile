@@ -20,7 +20,6 @@ ROOT  := $(CURDIR)
 # Pfad waere dort schon beim ersten Target kaputt (live beim ersten Lauf).
 TIMEOUT := $(ROOT)/infra/scripts/timeout.sh
 
-GLMAPI      := llm-proxies/glm2api
 ANTIGRAVITY := llm-proxies/antigravity-proxy
 
 GO     := $(if $(wildcard /usr/local/go/bin/go),/usr/local/go/bin/go,go)
@@ -30,8 +29,8 @@ GOFMT  := $(if $(wildcard /usr/local/go/bin/gofmt),/usr/local/go/bin/gofmt,gofmt
 # sudo ); fuer eine installation ohne sudo z.B. OSV_DEST=$$HOME/.local/bin/osv-scanner
 OSV_DEST ?=
 
-.PHONY: help check check-fast verify verify-code smoke check-all ci \
-        lint-py test-py lint-go test-go lint-js syntax-sh \
+.PHONY: help check check-fast verify verify-code check-all ci \
+        lint-go test-go lint-js syntax-sh \
         lint-py-infra mypy-infra test-infra cov cov-floor claims shellcheck shellcheck-baseline \
         deps deps-audit osv-install
 
@@ -40,11 +39,11 @@ help:
 	@grep -E '^## ' $(MAKEFILE_LIST) | sed 's/^## /  /'
 
 ## check: alle Schnell-Checks inkl. Tests (der vollstaendige Gate-Lauf)
-check: check-fast test-py test-go test-infra
+check: check-fast test-go test-infra
 	@echo "make check: alles gruen."
 
 ## check-fast: nur Lint/Syntax, ohne Tests — das ist das Hook-Niveau
-check-fast: lint-py lint-py-infra mypy-infra lint-go lint-js syntax-sh claims shellcheck
+check-fast: lint-py-infra mypy-infra lint-go lint-js syntax-sh claims shellcheck
 
 ## verify: verify-codespace.sh (read-only, prueft die LAUFENDE Kette)
 verify:
@@ -55,10 +54,6 @@ verify:
 # den ein GitHub-Actions-Runner fahren kann (PLAN Stufe 1/2).
 verify-code:
 	cd $(ROOT) && $(TIMEOUT) run 300 ./infra/scripts/verify-codespace.sh --code
-
-## smoke: echter Live-Smoke-Test gegen den laufenden glm2api (dauert Minuten)
-smoke:
-	cd $(ROOT) && $(TIMEOUT) run 400 bash ./llm-proxies/scripts/smoke-test.sh
 
 ## check-all: check + verify (Quelle + laufende Kette in einem Lauf)
 check-all: check verify
@@ -71,8 +66,8 @@ ci: check verify-code deps
 
 
 ## deps: Lockfile-Drift ueber alle drei Oekosysteme (hart, kein Netz noetig).
-# `uv lock --check` (Root + glm2api), `go mod verify`, `pnpm install
-# --frozen-lockfile`. Faellt fehl, sobald jemand ohne Lockfile-Update pinnt.
+# `uv lock --check` (Root), `go mod verify`, `osv-scanner`-Lockfile-Abdeckung.
+# Faellt fehl, sobald jemand ohne Lockfile-Update pinnt.
 deps:
 	cd $(ROOT) && $(TIMEOUT) run 400 bash ./infra/scripts/deps-check.sh
 
@@ -85,15 +80,6 @@ deps-audit:
 ## osv-install: CVE-Waechter gepinnt + pruefsummenverifiziert installieren
 osv-install:
 	cd $(ROOT) && bash ./infra/scripts/osv-install.sh $(OSV_DEST)
-
-## lint-py: glm2api mit ruff + mypy (identisch zum Hook)
-lint-py:
-	cd $(GLMAPI) && $(TIMEOUT) run 120 uv run ruff check .
-	cd $(GLMAPI) && $(TIMEOUT) run 180 uv run mypy src
-
-## test-py: glm2api-Testsuite
-test-py:
-	cd $(GLMAPI) && $(TIMEOUT) run 900 uv run pytest -q
 
 # --- MAIN-eigenes Python (Root-pyproject.toml, PLAN Stufe 3) ---------------
 # Zweite, kleine Python-Umgebung: sie deckt infra/scripts + infra/tests ab und

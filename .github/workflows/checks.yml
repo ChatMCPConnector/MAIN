@@ -12,15 +12,15 @@
 #   * Deshalb fährt der `repo`-Job `verify-codespace.sh --code`: nur der
 #     Quellcode-Teil. Job `repo` kann sauber sein, während die Kette im
 #     Codespace steht — und umgekehrt. Beide Aussagen bleiben, nur getrennt.
-#   * Provider-Calls (glm2api-Smoke-Test, Live-Checks) laufen hier NICHT:
+#   * Live-/Provider-Calls laufen hier NICHT:
 #     sie kosten Kontingent, treffen Rate-Limits und ein flaky Live-Check wird
 #     sehr schnell übersprungen (PLAN Stufe 5, dort als Tier B).
 #
 # Toolchain-Pins: alle Versionen kommen aus dem Repo, nicht aus dieser Datei —
-# Go aus `go.mod`, Python aus `.python-version`, pnpm aus `packageManager` in
-# package.json. Der Verify-Check „CI-Pins decken Repo-Pins“ wird rot, sobald
-# hier eine Version steht, die das Repo nicht führt. Grund: der Job soll an
-# genau der Toolchain des Codespaces hängen, nicht an einer zweiten Wahrheit.
+# Go aus `go.mod`, Python aus `pyproject.toml` (`requires-python`). Der
+# Verify-Check „CI-Pins decken Repo-Pins“ wird rot, sobald hier eine Version
+# steht, die das Repo nicht führt. Grund: der Job soll an genau der Toolchain
+# des Codespaces hängen, nicht an einer zweiten Wahrheit.
 #
 # Merkposten: `timeout-minutes` steht auf JOB-Ebene, nicht unter `defaults.run`
 # (dort sind nur `shell` und `working-directory` erlaubt). Ein erster Versuch
@@ -45,29 +45,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  glm2api:
-    name: glm2api (ruff + mypy + pytest)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: llm-proxies/glm2api
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-        with:
-          # .python-version (3.14) ist die Quelle; enable-cache nutzt uv.lock.
-          enable-cache: true
-          python-version: '3.14'
-      - name: Lockfile konsistent (Drift-Wächter)
-        run: uv lock --check
-      - name: ruff
-        run: uv run ruff check .
-      - name: mypy
-        run: uv run mypy src
-      - name: pytest
-        run: uv run pytest -q
-
   antigravity:
     name: antigravity-proxy (go vet + test + gofmt)
     runs-on: ubuntu-latest
@@ -112,7 +89,7 @@ jobs:
           python-version: '3.14'
       - name: Lockfile konsistent
         run: uv lock --check
-      - name: ruff (infra/, Vendor-Baeume ausgeschlossen)
+      - name: ruff (infra/)
         run: uv run ruff check .
       - name: mypy (infra/scripts)
         run: uv run mypy
@@ -180,10 +157,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # Kein setup-uv: die --code-Checks brauchen nur `python3` (Budget-Python,
-      # System-Interpreter auf dem Runner), kein uv-Projekt. Mit `enable-cache`
-      # wäre der Post-Step gescheitert („cache path does not exist"), weil es
-      # im Repo-Root keine uv.lock gibt.
+      # Kein setup-uv: die --code-Checks brauchen nur `python3`, kein uv-Projekt.
       - uses: actions/setup-go@v5
         with:
           go-version-file: llm-proxies/antigravity-proxy/go.mod

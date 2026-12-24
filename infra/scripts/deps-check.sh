@@ -16,14 +16,12 @@
 # audit, osv-scanner): osv-scanner liest uv.lock, pnpm-lock.yaml, go.mod und
 # npm-Lockfiles selbst. Ein Werkzeug, drei Ökosysteme.
 #
-# Aktualisierungen bleiben bewusst manuelle Entscheidung (D-12 in
-# llm-proxies/glm2api/pyproject.toml: Build-Abhängigkeiten exakt gepinnt, „mit
-# >= hängt der Build an der Laune des Tages"). Kein Update-Bot.
+# Updates bleiben bewusst manuelle Entscheidung (D-12: Build-Abhängigkeiten
+# exakt gepinnt). Kein Update-Bot.
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
-GLMAPI="llm-proxies/glm2api"
 ANTIGRAVITY="llm-proxies/antigravity-proxy"
 
 audit=0
@@ -33,23 +31,21 @@ fail=0
 # --- Lockfile-Drift ---------------------------------------------------------
 echo "== Lockfile-Drift =="
 
-# Python (Root-Umgebung + Vendor). `uv lock --check` ist in uv eingebaut und
+# Python (Root-Umgebung). `uv lock --check` ist in uv eingebaut und
 # schlaegt genau dann fehl, wenn pyproject.toml und uv.lock auseinanderlaufen —
 # die haeufigste Stillstand-Rot-Quelle nach einem `uv add`.
-for d in . "$GLMAPI"; do
-  if [ -f "$d/uv.lock" ] && [ -f "$d/pyproject.toml" ]; then
-    if out="$(cd "$d" && uv lock --check 2>&1)"; then
-      echo "  OK    uv lock --check ($d)"
-    else
-      echo "  FEHL  uv lock --check ($d)"
-      printf '%s\n' "$out" | tail -3 | sed 's/^/        /'
-      echo "        -> 'cd $d && uv lock' und das Lockfile mit committen"
-      fail=1
-    fi
+if [ -f uv.lock ] && [ -f pyproject.toml ]; then
+  if out="$(uv lock --check 2>&1)"; then
+    echo "  OK    uv lock --check (Root)"
   else
-    echo "  --    uebersprungen ($d: keine uv.lock/pyproject.toml)"
+    echo "  FEHL  uv lock --check (Root)"
+    printf '%s\n' "$out" | tail -3 | sed 's/^/        /'
+    echo "        -> 'uv lock' im Repo-Root und das Lockfile mit committen"
+    fail=1
   fi
-done
+else
+  echo "  --    uebersprungen (Root: keine uv.lock/pyproject.toml)"
+fi
 
 # Go: `go mod verify` prueft die Prüfsummen der Module im Cache gegen go.sum.
 # Es ist **kein** Lockfile-Check — der Go-Pin steckt in go.mod (go 1.25.7),
@@ -84,7 +80,6 @@ if [ "$audit" -eq 1 ]; then
   # nie ein node_modules, kein bun im Repo.
   SCAN_LIST=(
     uv.lock
-    llm-proxies/glm2api/uv.lock
     llm-proxies/antigravity-proxy/go.mod
     llm-proxies/antigravity-proxy/package-lock.json
     llm-proxies/antigravity-proxy/npm/package-lock.json

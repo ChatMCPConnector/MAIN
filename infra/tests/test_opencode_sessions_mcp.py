@@ -71,7 +71,7 @@ def insert_session(
     *,
     v2: bool,
     title: str = "Test Session",
-    model: str = "glm2api/glm-5.3",
+    model: str = "opencode/deepseek-v4.1-flash-free",
     share_url: str | None = None,
 ) -> None:
     con = sqlite3.connect(path)
@@ -207,7 +207,7 @@ def test_v1_schema(paths: dict[str, Path]) -> None:
         listed = m.tool("list_sessions")
         assert listed[0]["id"] == sid
         assert listed[0]["messages"] == 1
-        assert listed[0]["model"] == "glm2api/glm-5.3"
+        assert listed[0]["model"] == "opencode/deepseek-v4.1-flash-free"
 
         info = m.tool("session_info", {"session_id": sid})
         assert info["title"] == "Test Session"
@@ -253,7 +253,7 @@ def test_v2_schema_without_legacy_tables(paths: dict[str, Path]) -> None:
     db = paths["v2"]
     create_db(db, V2_SCHEMA)
     sid = "ses_v2"
-    model = json.dumps({"providerID": "glm2api", "modelID": "glm-5.3"})
+    model = json.dumps({"providerID": "opencode", "modelID": "deepseek-v4.1-flash-free"})
     insert_session(db, sid, str(paths["project"]), v2=True, model=model)
     insert_v2_content(db, sid, "needle v2", parts=3)
 
@@ -264,12 +264,12 @@ def test_v2_schema_without_legacy_tables(paths: dict[str, Path]) -> None:
         assert (stats["sessions"], stats["messages"], stats["parts"], stats["events"]) == (1, 1, 3, 0)
 
         listed = m.tool("list_sessions")
-        assert listed[0]["model"] == {"providerID": "glm2api", "modelID": "glm-5.3"}
+        assert listed[0]["model"] == {"providerID": "opencode", "modelID": "deepseek-v4.1-flash-free"}
 
         info = m.tool("session_info", {"session_id": sid})
         assert info["messages"] == 1
         assert info["todos"] == 0
-        assert info["model"] == {"providerID": "glm2api", "modelID": "glm-5.3"}
+        assert info["model"] == {"providerID": "opencode", "modelID": "deepseek-v4.1-flash-free"}
 
         found = m.tool("search_sessions", {"query": "needle v2"})
         assert [x["id"] for x in found] == [sid]

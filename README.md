@@ -12,7 +12,7 @@ im Repo.
 | `.opencode/` | opencode-Config: opencode.json (Provider/MCP), tui.json (v1) |
 | `config/` | verschlüsseltes Secrets-Bundle + Manifest; `opencode-cli.json` (v2-TUI) |
 | `infra/` | Werkzeugkasten: `scripts/`, `mcp/` (opencode-sessions MCP), `docs/` (Reverse-Engineering-Doku) |
-| `llm-proxies/` | LLM-Proxies: **glm2api** (GLM-Haupt-Proxy), **antigravity-proxy** (CloudCode OAuth) |
+| `llm-proxies/` | LLM-Proxy: **antigravity-proxy** (CloudCode OAuth; Code bleibt im Repo, kein Autostart) |
 
 ## Dokumentation
 

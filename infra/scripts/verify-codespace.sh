@@ -5,12 +5,10 @@
 #   ./infra/scripts/verify-codespace.sh --code     # nur Quellcode: Repo, Doku, Lint.
 #                                                   #   Keine Dienste/Ports/Secrets noetig
 #                                                   #   → das ist der Modus fuer CI.
-#   ./infra/scripts/verify-codespace.sh --live     # + echte Provider-Calls (langsam),
-#                                                   #   inkl. voller glm2api-Smoke-Test
 #
-# Drei Modi, weil ~80 % der Checks *laufende Dinge* pruefen (Secrets-Bundle,
+# Zwei Modi, weil ~80 % der Checks *laufende Dinge* pruefen (Secrets-Bundle,
 # Drive, Laufzeit-Checks). Auf einem CI-Runner waere das ~20x FAIL, ohne dass etwas defekt ist
-# (PLAN Stufe 1). Jeder Check traegt daher eine Ebene: code | chain | live. Passt
+# (PLAN Stufe 1). Jeder Check traegt daher eine Ebene: code | chain. Passt
 # die Ebene nicht zum Modus, wird der Check uebersprungen (SKIP), nicht rot.
 #
 # read-only: startet nichts, installiert nichts, committet nichts. Der einzige
@@ -28,13 +26,11 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 export REPO_ROOT
-LIVE=0
 MODE=chain
 case "${1:-}" in
   --code) MODE=code ;;   # nur Quellcode — Voraussetzung fuer CI (PLAN Stufe 1/2)
-  --live) MODE=live; LIVE=1 ;;
   "")     ;;
-  *)      echo "Aufruf: $0 [--code|--live]   (unbekanntes Argument: $1)" >&2; exit 2 ;;
+  *)      echo "Aufruf: $0 [--code]   (unbekanntes Argument: $1)" >&2; exit 2 ;;
 esac
 
 pass=0; fail=0; skip=0
@@ -62,10 +58,9 @@ skipt() { printf '  \033[33mSKIP\033[0m  %-34s %s\n' "$1" "$2"; skip=$((skip+1))
 #
 #   code   nur Repo + Toolchain   → darf ueberall laufen (auch CI-Runner)
 #   chain  braucht laufende Dienste, Ports, entschluesseltes Bundle
-#   live   braucht echte Provider-Calls
 #
 # Grund (2026-10-01): rund 80 % der Checks pruefen *laufende Dinge* — Prozess
-# auf Port 8001, Daemon, Bundle-Zustand. Unveraendert auf einem GitHub-Runner
+# auf Port 9878, Secrets-Bundle, Drive. Unveraendert auf einem GitHub-Runner
 # gefahren waeren das ~20 FAILs, weil dort nie etwas gestartet wurde. Ein roter
 # Job, den man zu ignorieren lernt, ist schlimmer als gar keiner (PLAN Stufe 1).
 # Deshalb: Ebene passt nicht zum Modus → SKIP, nicht FAIL.
@@ -75,16 +70,12 @@ check_layer() {
     code)  check "$name" "$@" ;;
     chain) if [ "$MODE" = "code" ]; then skipt "$name" "uebersprungen (--code: nur Quellcode)"; return; fi
            check "$name" "$@" ;;
-    live)  if [ "$MODE" = "code" ]; then skipt "$name" "uebersprungen (--code: nur Quellcode)"; return; fi
-           if [ "$LIVE" -eq 0 ]; then skipt "$name" "uebersprungen (--live fuer echte Provider-Calls)"; return; fi
-           check "$name" "$@" ;;
     *)     printf 'unbekannte Ebene "%s" bei Check "%s"\n' "$layer" "$name" >&2; exit 2 ;;
   esac
 }
 
 case "$MODE" in
   code)  echo "== Modus: CODE — nur Quellcode, kein Laufzeit-Zustand ==" ;;
-  live)  echo "== Modus: LIVE — Kette + echte Provider-Calls ==" ;;
   *)     echo "== Modus: CHAIN (Standard) — diese Codespace-Instanz ==" ;;
 esac
 
@@ -128,8 +119,7 @@ check_layer code  "Secret-Rechte: Werkzeug verdrahtet" bash -c '
   echo "secret-perms.sh vorhanden + in setup.sh verdrahtet"'
 check_layer chain "Secrets nicht world-readable" bash -c '
   bad=""
-  for f in config/passphrase config/secrets.enc config/secrets.manifest \
-           llm-proxies/glm2api/.env; do
+  for f in config/passphrase config/secrets.enc config/secrets.manifest; do
     [ -e "$f" ] || continue
     m="$(stat -c %a "$f" 2>/dev/null)"
     [ "$m" = "600" ] || bad="$bad $f($m)"
@@ -147,28 +137,7 @@ check_layer code  "MCP registriert"          bash -c 'grep -q "\"opencode-sessio
 check_layer chain "opencode v2 CLI-Config"    bash -c 'test -f "$HOME/.config/opencode/cli.json" && jq -e ".mouse == false and .keybinds[\"session.half.page.up\"] == \"up,ctrl+alt+u\"" "$HOME/.config/opencode/cli.json" >/dev/null && echo "cli.json aktiv (mouse=false, Keybinds intakt)"'
 info "opencode" "$(opencode --version 2>/dev/null || echo '?')"
 
-echo "== 4. LLM-Proxies (Health + echter Call, nur wenn gestartet) =="
-# glm2api ist seit 2026-12-24 kein Autostart-Dienst mehr (Code bleibt unter
-# llm-proxies/glm2api, manuell startbar). Im chain-Modus nur prüfen, wenn er
-# tatsächlich auf 8001 lauscht — sonst SKIP statt FAIL.
-if [ "$MODE" = "code" ]; then
-  skipt "glm2api Health" "uebersprungen (--code: nur Quellcode)"
-elif ! ss -tln 2>/dev/null | grep -q ':8001 '; then
-  skipt "glm2api Health" "nicht gestartet (kein Autostart mehr; Code bleibt im Repo)"
-else
-  check "glm2api Health" bash -c 'curl -fsS -m 10 -o /dev/null http://127.0.0.1:8001/v1/models && echo "GET /v1/models ok"'
-fi
-if [ "$MODE" = "code" ]; then
-  skipt "glm2api antwortet" "uebersprungen (--code: nur Quellcode)"
-elif ! ss -tln 2>/dev/null | grep -q ':8001 '; then
-  skipt "glm2api antwortet" "nicht gestartet (kein Autostart mehr; Code bleibt im Repo)"
-else
-  check "glm2api antwortet" bash -c '
-  r=$(curl -fsS -m 120 http://127.0.0.1:8001/v1/chat/completions -H "Content-Type: application/json" \
-      -d "{\"model\":\"glm-5.3\",\"messages\":[{\"role\":\"user\",\"content\":\"say OK\"}],\"max_tokens\":8}")
-  printf "%s" "$r" | grep -q "\"content\"" || { echo "keine content-Antwort"; exit 1; }
-  echo "glm-5.3 liefert Antwort"'
-fi
+echo "== 4. LLM-Proxy antigravity (optional, nur wenn gestartet) =="
 # antigravity-proxy ist seit 2026-12-24 kein Autostart-Dienst mehr (Code bleibt
 # unter llm-proxies/antigravity-proxy, manuell startbar). Deshalb wird er im
 # chain-Modus nur geprüft, wenn er tatsächlich auf 9878 lauscht — sonst SKIP
@@ -350,7 +319,7 @@ check_layer code  "Makefile deckt Hook ab" bash -c '
   [ -f "$hook" ] || { echo "Hook fehlt"; exit 1; }
   [ -f "$mk" ]   || { echo "Makefile fehlt — AGENTS.md §6 verweist darauf"; exit 1; }
   miss=""
-  for tool in "ruff check" "mypy src" "vet ./..." "gofmt -l" "node --check"; do
+  for tool in "ruff check" "mypy" "vet ./..." "gofmt -l" "node --check"; do
     grep -qF "$tool" "$hook" || miss="$miss hook:[$tool]"
     grep -qF "$tool" "$mk"   || miss="$miss make:[$tool]"
   done
@@ -375,7 +344,7 @@ check_layer code  "AGENTS.md-Befehle existieren" bash -c '
 check_layer code  "CI-Pins decken Repo-Pins" bash -c '
   # Stufe 2: der Workflow muss dieselben Werkzeuge fahren wie der Codespace,
   # sonst schlaegt der Job an der Toolchain statt am Code fehl. Deshalb liest
-  # er Go aus go.mod und Python aus .python-version — und hier wird
+  # er Go aus go.mod und Python aus pyproject.toml — und hier wird
   # nachgeprueft, dass er das auch wirklich tut (sonst steht dort morgen eine
   # zweite, abweichende Wahrheit).
   wf="$REPO_ROOT/.github/workflows/checks.yml"
@@ -384,8 +353,9 @@ check_layer code  "CI-Pins decken Repo-Pins" bash -c '
   for must in "go-version-file: " "uv lock --check" "verify-codespace.sh --code"; do
     grep -qF "$must" "$wf" || miss="$miss [$must]"
   done
-  pyver=$(cat "$REPO_ROOT/llm-proxies/glm2api/.python-version" 2>/dev/null | tr -d "[:space:]")
-  grep -q "python-version: .*${pyver}" "$wf" || miss="$miss [python != .python-version=$pyver]"
+  pyver=$(sed -nE "s/^requires-python *= *\">=([0-9.]+)\".*/\1/p" "$REPO_ROOT/pyproject.toml" | head -1)
+  [ -n "$pyver" ] || miss="$miss [Python-Pin in pyproject.toml fehlt]"
+  grep -q "python-version: .*${pyver}" "$wf" || miss="$miss [python != pyproject=$pyver]"
   [ -z "$miss" ] || { echo "Workflow deckt nicht ab:$miss"; exit 1; }
   echo "Go aus go.mod, Python $pyver, Lockfile-Drift + verify-code abgedeckt"'
 check_layer code  "Shellcheck-Baseline verdrahtet" bash -c '
@@ -501,15 +471,6 @@ check_layer code  "Gate-Kommentare stimmen mit der Config" bash -c '
   # Gate-Dateien behaupteten das Gegenteil. Reine Textpruefung gegen
   # infra/coverage-floor.rc. Direkt aufrufen, nicht `bash <datei>.py`.
   "$REPO_ROOT/infra/scripts/gate-claims-check.py" 2>&1 | tail -1'
-echo "== 9. Provider live =="
-# Voller Live-Smoke-Test des glm2api-Proxys (drei API-Formate + Tool-Call-
-# Roundtrip ueber 2 Turns). Gehoert bewusst hierher und nicht in die schnelle
-# Runde: er macht echte Upstream-Calls und dauert Minuten. timeout.sh als
-# Schutz (AGENTS.md §4), das Skript selbst hat kein Gesamtlimit.
-check_layer live  "glm2api Smoke-Test (live)" bash -c '
-  mkdir -p /tmp/opencode
-  bash "$REPO_ROOT/infra/scripts/timeout.sh" run 400 bash "$REPO_ROOT/llm-proxies/scripts/smoke-test.sh"'
-
 echo ""
 echo "=============================================="
 printf 'Ergebnis: %d PASS, %d FAIL, %d SKIP\n' "$pass" "$fail" "$skip"

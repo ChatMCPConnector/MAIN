@@ -24,13 +24,11 @@ SECRET_FILES=(
   config/passphrase
   config/secrets.enc
   config/secrets.manifest
-  llm-proxies/glm2api/.env
 )
 # Empfindliche Verzeichnisse, deren geerbte Default-ACL entfernt wird.
 SECRET_DIRS=(
   .runtime
   config
-  llm-proxies/glm2api
 )
 
 for f in "${SECRET_FILES[@]}"; do

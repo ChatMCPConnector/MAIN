@@ -5,7 +5,7 @@ Ebene 1 aus PLAN 6b: reine Logik, kein I/O in der eigentlichen Entscheidung.
 genau die Sorte Funktion, die man ehrlich testen kann.
 
 **Warum dieser Check Tests braucht und nicht nur einen Baseline-Eintrag:**
-die erste Fassung erkannte `PORT=8001` (unquotiert), aber `PORT="8001"`
+die erste Fassung erkannte `PORT=9878` (unquotiert), aber `PORT="9878"`
 (quotiert) nicht. Der Negativtest „Label entfernen" lief deshalb durch, statt
 anzuschlagen — der Check war gruen und haette Drift durchgelassen. Genau das
 ist der Fehler, den Tests hier fangen: nicht der Ausgabe, sondern der
@@ -39,7 +39,6 @@ pdc = _load()
 def test_ports_sh_liefert_labels():
     labels = pdc.labelled_ports()
     assert labels, "ports.sh muss Labels liefern"
-    assert 8001 in labels and "glm2api" in labels[8001]
     assert 9878 in labels and "antigravity" in labels[9878]
 
 
@@ -47,10 +46,10 @@ def test_ports_sh_liefert_labels():
 
 
 def test_unquotiertes_PORT_wird_erkannt(tmp_path):
-    """`PORT=8001` — die Form aus infra/scripts/glm2api.sh."""
+    """`PORT=8000` — unquotierte Form in Shell-Skripten."""
     f = tmp_path / "s.sh"
-    f.write_text('#!/usr/bin/env bash\nHOST="127.0.0.1"\nPORT=8001\nHEALTH="$HOST:$PORT"\n')
-    assert pdc.bound_ports(tmp_path, ["s.sh"]) == {8001: ["s.sh"]}
+    f.write_text('#!/usr/bin/env bash\nHOST="127.0.0.1"\nPORT=8000\nHEALTH="$HOST:$PORT"\n')
+    assert pdc.bound_ports(tmp_path, ["s.sh"]) == {8000: ["s.sh"]}
 
 
 def test_quotiertes_PORT_wird_erkannt(tmp_path):
@@ -117,15 +116,15 @@ def test_fehlende_datei_wird_uebersprungen(tmp_path):
 
 def test_devcontainer_int_form(tmp_path):
     f = tmp_path / "devcontainer.json"
-    f.write_text(json.dumps({"forwardPorts": [4096, 8001]}))
-    assert pdc.devcontainer_ports(f) == {4096, 8001}
+    f.write_text(json.dumps({"forwardPorts": [6082, 9878]}))
+    assert pdc.devcontainer_ports(f) == {6082, 9878}
 
 
 def test_devcontainer_objekt_form(tmp_path):
-    """vs-Code erlaubt `{"containerPort": 8001, "hostPort": 8001}`."""
+    """vs-Code erlaubt `{"containerPort": 6082, "hostPort": 6082}`."""
     f = tmp_path / "devcontainer.json"
-    f.write_text(json.dumps({"forwardPorts": [{"containerPort": 8001, "hostPort": 8001}]}))
-    assert pdc.devcontainer_ports(f) == {8001}
+    f.write_text(json.dumps({"forwardPorts": [{"containerPort": 6082, "hostPort": 6082}]}))
+    assert pdc.devcontainer_ports(f) == {6082}
 
 
 def test_devcontainer_ohne_forwardports(tmp_path):
@@ -153,16 +152,14 @@ def test_echter_repo_zustand_ist_ju_st_gruen():
     assert pdc.main([]) == 0
 
 
-def test_echte_ports_sind_die_zwei_bekannten_proxies():
-    """Gegenueber A7/§9.8: die zwei manuell startbaren Proxy-Ports.
+def test_echte_ports_sind_die_bekannte_proxy_port():
+    """Der einzige noch im Repo gebundene, manuell startbare Proxy-Port.
 
     `opencode` v2 hat keinen festen Port (Managed Service), der fruehere
-    4096-Server ist entfernt. Faellt einer der beiden anderen weg, laeuft der
-    Dienst ohne Label — oder der Check hat einen echten Port verloren (der Bug,
-    den die erste Fassung hatte).
+    4096-Server ist entfernt; der fruehere Proxy ist geloescht.
     """
     bound = set(pdc.bound_ports())
-    assert {8001, 9878} <= bound
+    assert {9878} <= bound
 
 
 # --- Negativtest als Prozess: der Weg, den Hook und CI fahren ----------------
@@ -193,12 +190,12 @@ def test_negativtest_end_to_end():
     ports = SCRIPT.parent / "ports.sh"
     orig = ports.read_text(encoding="utf-8")
     try:
-        ports.write_text(orig.replace('8001) echo "glm2api', '9999) echo "glm2api'), encoding="utf-8")
+        ports.write_text(orig.replace('9878) echo "antigravity', '9999) echo "antigravity'), encoding="utf-8")
         res = subprocess.run(
             [str(SCRIPT)], capture_output=True, text=True, timeout=60
         )
         assert res.returncode == 1, res.stdout + res.stderr
-        assert "8001" in res.stdout
+        assert "9878" in res.stdout
     finally:
         ports.write_text(orig, encoding="utf-8")
 

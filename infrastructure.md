@@ -4,7 +4,7 @@
 
 Geteiltes Multi-Account-Repo (ein User, mehrere GitHub-Accounts, je max. ~60h
 Codespaces/Monat): die komplette persönliche Arbeitsumgebung — Dev-Container,
-opencode-Config (mehrere LLM-Provider), Secrets-Mechanik, GLM-Haupt-Proxy.
+opencode-Config (mehrere LLM-Provider), Secrets-Mechanik und den Code des antigravity-Proxys.
 Alles Bleibende liegt im Repo; pro Account einmalig PAT + Passphrase als
 Codespaces-Secrets, danach läuft alles automatisch (`postCreateCommand` →
 `.devcontainer/setup.sh`).
@@ -22,7 +22,7 @@ Secrets-Modell + Changelog). `AGENTS.md` = Verhaltensregeln für Agenten
 | `.opencode/` | opencode-Config: opencode.json (Provider/MCP), tui.json (v1) |
 | `config/` | secrets.enc (verschlüsseltes Bundle) + Manifest + passphrase (Klartext, bewusst); `opencode-cli.json` = v2-TUI-Config |
 | `infra/` | **Werkzeugkasten:** `scripts/` (save/auth/secrets/ports/browser-*.sh, aliases.sh, verify-codespace.sh), `mcp/` (opencode-sessions MCP), `docs/` (Reverse-Engineering-Doku) |
-| `llm-proxies/` | LLM-Proxies: **glm2api** (Port 8001, GLM-Haupt-Proxy) + **antigravity-proxy** (CloudCode OAuth); beide Codes bleiben im Repo, aber **kein Autostart/Port-Forwarding mehr** seit 2026-12-24 |
+| `llm-proxies/` | **antigravity-proxy** (CloudCode OAuth, Port 9878); Code bleibt im Repo, **kein Autostart/Port-Forwarding** |
 
 | `.env` `.runtime/` | GITIGNORED — Klartext-Secrets (.env), Browser-Profil, Runtime (nie committen) |
 
@@ -30,9 +30,8 @@ Secrets-Modell + Changelog). `AGENTS.md` = Verhaltensregeln für Agenten
 
 Codespace bauen → `setup.sh` stellt ALLES automatisch wieder her (Systempakete,
 opencode, uv, Secrets-Unlock, Git-Auth, Freebuff-CLI, Browser-Runtime, MCP).
-Die LLM-Proxies (`glm2api`, `antigravity-proxy`) liegen komplett als Code unter
-`llm-proxies/` im Repo, werden aber **nicht mehr automatisch gestartet** (manuell:
-`./llm-proxies/rebuild.sh && ./infra/scripts/glm2api.sh start` bzw.
+Der `antigravity-proxy` liegt als Code unter `llm-proxies/` im Repo, wird aber
+**nicht mehr automatisch gestartet** (manuell:
 `llm-proxies/antigravity-proxy/scripts/start.sh`). Danach:
 
 ```bash
@@ -41,13 +40,13 @@ Die LLM-Proxies (`glm2api`, `antigravity-proxy`) liegen komplett als Code unter
 ```
 
 Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
-`secrets`, `keys` (status/doctor/restore), `ports`, `quota`, `st`, `ll`,
+`secrets`, `ports`, `quota`, `gdrive`, `st`, `ll`,
 `landscape-diff`, `ocver` (opencode-Versionspin: check/latest/bump/install),
 `csecret` (Codespaces-Secrets).
 
 ## Enthalten
 
-- Ports 3000/8000 (Apps); `6082` (noVNC, nur nach `browser-start.sh`) ist in VS Code geforwardet; `8001` (glm2api) und `9878` (antigravity-proxy) nur bei manuellem Start — kein Autostart, kein Port-Forwarding mehr. Kein fester opencode-Server-Port mehr (v2 Managed Service, dynamischer Loopback-Port)
+- Ports 3000/8000 (Apps); `6082` (noVNC, nur nach `browser-start.sh`) ist in VS Code geforwardet; `9878` (antigravity-proxy) nur bei manuellem Start — kein Autostart, kein Port-Forwarding. Kein fester opencode-Server-Port (v2 Managed Service, dynamischer Loopback-Port)
 - opencode, Default-Modell `opencode/deepseek-v4.1-flash-free#max` (Free-Modell, Reasoning-Variante `max`; Antigravity ist dort entfernt, der Proxy unter `llm-proxies/` bleibt)
 - Freebuff CLI: kostenloser, werbefinanzierter Coding-Agent, **ohne
   Versions-Pin** (`freebuff@latest`, Entscheidung 2026-09-27), liegt wie opencode
@@ -66,7 +65,7 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
   (der alte PAT wurde dadurch geleakt und von GitHub revoked).
 - `config/secrets.enc` (+ Manifest): verschlüsseltes Bundle mit
   `pat`, `antigravity-oauth_creds.json`,
-  `chatglm-refresh-token`, `env`, `opencode-auth.json`, `rclone.conf`,
+  `env`, `opencode-auth.json`, `rclone.conf`,
   `freebuff-credentials.json`, `tokenrouter.key` → landen beim Unlock unter
   `~/.config/landscape/`, `~/.local/share/opencode/auth.json`, `.env`,
   `~/.config/rclone/` bzw. `~/.config/manicode/` (Freebuff-Login).
@@ -103,20 +102,19 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
   deshalb wird der Ambient-Token bevorzugt und ein nicht lesbarer Scope **nicht
   geraten**, sondern mit Fehler abgebrochen (sonst würde der PUT den Scope
   stillschweigend auf ein Repo zurücksetzen).
-- `glm2api` nutzt lokal `local` als Platzhalter. Ein Literalwert bleibt getrackt und steht deshalb hier ausgeschrieben statt als Verweis auf einen gelöschten Audit: **Antigravity** trägt den selbst erzeugten Admin-Key des lokalen Proxys (`127.0.0.1:9878`, nur von `localhost` erreichbar).
+- **Antigravity** trägt den selbst erzeugten Admin-Key des lokalen Proxys (`127.0.0.1:9878`, nur von `localhost` erreichbar).
 - **Genau eine `{file:...}`-Referenz:** `opencode.json` liest den
   TokenRouter-Key aus `~/.config/landscape/tokenrouter.key`. Die Datei wird von
   `secrets.sh lock|unlock` mitgepackt/-verteilt; ein fehlender Key bricht den
   Start nicht ab (V2 ersetzt eine fehlende Datei durch einen leeren String),
-  nur der Provider bleibt unautorisiert. Ein eigenes Key-Subsystem (`keys.sh`)
-  gibt es weiterhin nicht — fuer diese eine Referenz ist es nicht noetig.
+  nur der Provider bleibt unautorisiert. Ein eigenes Key-Subsystem gibt es
+  nicht — fuer diese eine Referenz ist es nicht noetig.
   `secrets.sh status` prüft weiterhin, ob das
   Bundle entschlüsselbar ist; `opencode-version.sh check` liefert einen
   ehrlichen Exit-Code (0 nur, wenn wirklich alles stimmt). Beide sind damit
   als Gate in `verify-codespace.sh` brauchbar, statt nur Text auszugeben.
   **Secret-Rechte:** alle Secret-Dateien (`config/passphrase`, `config/secrets.enc`,
-  `config/secrets.manifest`, `llm-proxies/glm2api/.env`)
-  liegen auf 600, `.runtime` auf 700. `infra/scripts/secret-perms.sh` erzwingt das
+  `config/secrets.manifest`) liegen auf 600, `.runtime` auf 700. `infra/scripts/secret-perms.sh` erzwingt das
   und entfernt die geerbte POSIX-Default-ACL (`rwx rwx rwx`), die `umask` aushebelt;
   `verify-codespace.sh` prüft die Rechte („Secrets nicht world-readable").
 
@@ -127,7 +125,6 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
 
 | Provider | Modelle | Auth |
 |---|---|---|
-| **glm2api** | glm-5.3 | lokal, Port 8001, kein Key (Proxy nur bei manuellem Start) |
 | **opencode** | native Free-Modelle (u. a. `deepseek-v4.1-flash-free`, Varianten low/high/max; Rest deaktiviert) | opencode-Account (Free-Modelle ohne Login) |
 | **tokenrouter-free** | `deepseek/deepseek-v4.1-flash-1214-free` (Free-Tier, Varianten low/high/max) | API-Key `~/.config/landscape/tokenrouter.key` per `{file:…}`, liegt im Secrets-Bundle |
 
@@ -147,7 +144,7 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
   wurden `provider.antigravity` (gemini-3.8-flash, claude-opus-4-6) und der
   Sidebar-Quota-Block aus opencode entfernt. Der Code unter
   `llm-proxies/antigravity-proxy/` (Port 9878) bleibt unverändert im Repo, wird
-  seit 2026-12-24 aber – wie `glm2api` – **nicht mehr automatisch gestartet**
+  seit 2026-12-24 **nicht mehr automatisch gestartet**
   (kein Start in `setup.sh`/`start-on-boot.sh`, kein Port-Forwarding in
   `devcontainer.json`/`.vscode/settings.json`). Manuell:
   `llm-proxies/antigravity-proxy/scripts/start.sh` (Stop: `scripts/stop.sh`).
@@ -163,7 +160,6 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
   Sessions, `confirm:true` Pflicht. **Dual-Schema (v1 + v2):** erkennt
   `session_v2` automatisch, liest v2 aus `session_v2`/`session_message` und
   entfernt in migrierten DBs auch die v1-Altzeilen. Details: `infra/mcp/README.md`.
-- `agent/glm2api.md`: Arbeits-Subagent fest auf `glm2api/glm-5.3` (Haupt-Proxy).
 - `plugins/nul-guard/index.ts`: entfernt NUL-Bytes (`U+0000`) aus Tool-Ergebnissen
   (vor dem Speichern), Prompt-Eingaben und allen ausgehenden Session-Anfragen
   (`context`/`compaction`/`generate`/`title`). Hintergrund: TokenRouter lehnt
@@ -188,74 +184,6 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
   `delete` und Nummernblock; `mousewheel` steht nicht darin, wird also nicht
   dispatcht. **Diese Keybinding wurde probeweise eingefügt, hat nie gefeuert und
   wurde wieder entfernt** — der Versuch steht im Changelog, die Lehre unten.
-
-## glm2api — der LLM-Haupt-Proxy (Port 8001)
-
-Chatglm.cn-Reverse (Python-Standardbibliothek-HTTP, Gast-Token-Pool: 100 Slots,
-Auto-Refetch + 10 Retries), OpenAI-kompatibel. Gewinner des 3-Wege-Agenten-
-Benchmarks (2026-09-06): als einziger Proxy 2/2 SWE-Tasks **vollautonom in je
-1 Run** (35+ Tool-Executions, 0 Abbrüche). hellogml (Guest-Token-Erschöpfung
-bei Lang-Runs) und chat2api (Markup-Fragilität bei Agent-Loops) wurden daraufhin
-komplett entfernt — glm2api ist der verlässliche Agent-Proxy.
-
-**Sicherheits- und Betriebsverträge:**
-- **Bindung/Auth:** Loopback-Bindungen (`127.0.0.1`, `localhost`, `::1`) dürfen ohne API-Key laufen. Jede andere `HOST`-Bindung startet nur mit nichtleerem `SERVER_API_KEYS`; der Token-Vergleich ist constant-time. CORS `*` ist ausschließlich für Loopback erlaubt, ein leerer CORS-Wert sendet keinen Allow-Origin-Header. Sind Keys gesetzt, sind auch Health-/Models-Endpunkte geschützt.
-- **Ingress:** HTTP/1.1-POST benötigt genau einen gültigen `Content-Length`; fehlend → `411`, ungültig → `400`, über dem Limit → `413`, `Transfer-Encoding` → `501`. Der Body-Limit-Default ist 32 MiB (`MAX_REQUEST_BODY_BYTES`, hart maximal 128 MiB); frühe Fehler schließen die Keep-alive-Verbindung. Handler-Socket-Timeout: 30 s (maximal 300 s), Request-Line standardmäßig 8192 Byte (maximal 64 KiB), 64 Header (maximal 100), Header-Daten maximal 64 KiB (maximal 1 MiB), maximal 32 aktive Verbindungen (maximal 128) und Listen-Queue 32 (maximal 128).
-- **Upstream:** `GLM_BASE_URL` muss HTTPS verwenden; Klartext-HTTP ist nur für `127.0.0.1`/`localhost` (einschließlich `::1`) erlaubt. Upstream-Transportfehler werden nicht als Client-Disconnect behandelt und öffentlich nur generisch gemeldet.
-- **Logs:** `GLM2API_LOG_DIR` (Default `log`) wird mit `0700` angelegt bzw. erzwungen; Debug-Log und Rotationsdateien erhalten `0600`. `Authorization`, `x-api-key`, `Cookie` und `api-key` werden in Header-Dumps und Request-Logs redigiert.
-- **Budgets:** Request- und Queue-Timeouts, Upstream-Timeouts, Concurrency sowie Retry-/Follow-up-Zähler werden aus der Config geladen und durch harte Obergrenzen begrenzt (u.a. Concurrency 32, Queue-/Request-Timeout 900 s). Upstream-Code `10061` wird nach Meldungstext in zwei Budgets getrennt: Nebenlauf-Busy (`请等待其他对话生成完毕`, `GLM_BUSY_MAX_RETRIES`/`_INTERVAL_SECONDS`) und Konto-Drosselung (`请求过于频繁`, `GLM_RATE_LIMIT_MAX_RETRIES`/`_INTERVAL_SECONDS`, Default 2 Versuche ab 30 s) — eine Drosselung ist bewusst **nicht** transient und endet in HTTP 429 an den Client, statt das Upstream weiterzufeuern.
-
-**Wiederaufbau im frischen Codespace:**
-
-```
-./llm-proxies/rebuild.sh            # .env + venv vorbereiten (Sekunden)
-./infra/scripts/glm2api.sh start    # starten (idempotent, PID-Datei/Log-Rotation)
-```
-
-**Portables Bundle (anderer Rechner/Umgebung):**
-
-```
-./llm-proxies/scripts/build-bundle.sh    # baut dist/glm2api-bundle.zip
-# drin: app/ (Code+Tests+Config, kanonischer Source), scripts/install.sh+start.sh
-# (relative Pfade), docs/ (chat_mode-Reverse-Engineering)
-# Ziel: entpacken → bash scripts/install.sh → bash scripts/start.sh (Port 8001)
-```
-
-**Bundle-Refresh (immer aktuell halten):** `build-bundle.sh` baut das
-`dist/glm2api-bundle.zip` aus dem aktuellen Source neu. Der Builder kopiert
-Source und Tests und prüft die Produktionsdateien byteweise sowie die
-Testdateinamen; Testinhalte, Metadaten und ein vollständiger Commit-Fingerprint
-werden nicht geprüft. Das getrackte Bundle kann daher trotz Verifikation
-veraltet sein. Nach jeder glm2api-Code-Änderung neu bauen und die sechs
-aktuell bekannten Drift-Member separat prüfen.
-
-**100 %-Wiederherstellung:** Der Proxy-Code lebt komplett in MAIN — `setup.sh`
-installiert uv (falls nötig); die `.env`-Saat liegt in
-`llm-proxies/glm2api/.env.dist` (Port 8001, Guest-Mode, secret-frei). Seit
-2026-12-24 startet `setup.sh` den Proxy nicht mehr automatisch — manuell:
-`./llm-proxies/rebuild.sh` (`.env` + venv) und
-`./infra/scripts/glm2api.sh start`. Kein Klon, kein Patch-Anwenden, keine
-externen Abhängigkeiten.
-- **Die Betriebs-Config hat genau eine Saat-Vorlage: `.env.dist`.** Drei
-  Stellen sät aus ihr — `rebuild.sh`, `infra/scripts/glm2api.sh:prepare_env`
-  und `config.py:ensure_env_file()` (zur Laufzeit, wenn `.env` fehlt).
-  `secrets.sh` stellt nur die **Wurzel**-`.env` aus dem Bundle wieder her.
-  Bis 2026-10-21 lag daneben eine zweite Kopie `.env.example`, aus der
-  `ensure_env_file()` las; die U1-Entscheidung (1M → 300k History-Zeichen,
-  `14bae8f`) kam damals nur in einer der beiden an. Ein frischer Codespace
-  hätte die alte Konfiguration geseedet, während der laufende Betrieb korrekt
-  blieb — der Fehler war nur beim Neuaufbau sichtbar. Die Kopie ist entfallen;
-  `tests/test_config.py::test_only_one_shipped_env_template` hält die
-  Eine-Quelle-Regel fest. Die Wurzel-`.env.example` ist davon unabhängig (sie
-  ist der Hinweis auf die per `secrets.sh` verschlüsselte Wurzel-`.env`, keine
-  glm2api-Vorlage).
-- Tool-Protokoll: von DSML-Markup auf JSON+`[]`-Terminator umgestellt (+ DSML/
-  Mashup-Fallbacks, Part-Merge-Fix — chatglm.cn streamt erst Token-Schnipsel,
-  dann Volltext; Fix = anhängen + idempotent ersetzen statt blind
-  überschreiben). Direkt im Source eingearbeitet — der kanonische Code liegt
-  im Repo (kein Patch-Artefakt mehr).
-- setup.sh startet/rebuildet die LLM-Proxies nicht mehr automatisch (seit 2026-12-24; manuell: siehe oben).
-- Upstream-Limit ist pro Guest-Token (~5 Nachrichten) — der Pool rotiert das weg.
 
 ## Antigravity Quota-Architektur & Token-Multiplikator (Befunde)
 
@@ -301,12 +229,11 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
 - **Kanonisch ist:** gepinnte Version im Repo + reproduzierbares Skript.
   PID-/Port-Ausgaben sind ephemeral — vor Wiederverwendung einmal prüfen
   (`pgrep`, `ss`, `curl`), nie als Blocker oder Dauerzustand dokumentieren.
-- **Port-Forwarding (1 Port):** `6082` (noVNC Browser). In `.devcontainer/devcontainer.json` und `.vscode/settings.json` via `forwardPorts` + `portsAttributes` + `remote.autoForwardPorts: true` + `remote.autoForwardPortsSource: "process"` und `remote.restoreForwardedPorts: false` verdrahtet: Der Port bleibt permanent geforwardet; neue temporäre Dev-Server (z.B. Web-Apps auf 3000/5173) werden während ihrer aktiven Laufzeit automatisch erkannt und nach Prozessende sofort wieder sauber aus dem Ports-Panel entfernt. Interne Sockets (2000, 5900, 5920) werden ignoriert. Die LLM-Proxy-Ports `8001` (glm2api) und `9878` (antigravity-proxy) sind bewusst nicht mehr geforwardet und werden nicht mehr automatisch gestartet; `4096` (früherer v1-opencode-Server) ist entfernt.
-- **Was beim Codespace-Start tatsächlich lauscht:** Nichts von den festen Diensten. Es laufen keine Watchdog-Daemons mehr; `setup.sh` installiert nur und `start-on-boot.sh` entsperrt bei Bedarf Secrets. opencode v2 startet seinen Managed Service bei Bedarf selbst (dynamischer Loopback-Port, kein fester 4096-Listener). **Nicht** automatisch gestartet werden `glm2api` (`8001`), `antigravity-proxy` (`9878`) und der Browser-/VNC-Stack (`6082`/`5920`; nur manuell via `./infra/scripts/browser-start.sh`).
-- **Bindung der LLM-Proxies:** Beide Proxys laufen/binden bei manuellem Start
-  **ausschließlich auf Loopback** — glm2api auf `127.0.0.1:8001`,
-  antigravity-proxy auf `127.0.0.1:9878`. Das Codespace-Port-Forwarding
-  funktioniert über Loopback genauso, aber die Proxys sind so nicht aus dem
+- **Port-Forwarding (1 Port):** `6082` (noVNC Browser). In `.devcontainer/devcontainer.json` und `.vscode/settings.json` via `forwardPorts` + `portsAttributes` + `remote.autoForwardPorts: true` + `remote.autoForwardPortsSource: "process"` und `remote.restoreForwardedPorts: false` verdrahtet: Der Port bleibt permanent geforwardet; neue temporäre Dev-Server (z.B. Web-Apps auf 3000/5173) werden während ihrer aktiven Laufzeit automatisch erkannt und nach Prozessende sofort wieder sauber aus dem Ports-Panel entfernt. Interne Sockets (2000, 5900, 5920) werden ignoriert. Der Proxy-Port `9878` (antigravity-proxy) ist bewusst nicht mehr geforwardet und wird nicht mehr automatisch gestartet; `4096` (früherer v1-opencode-Server) ist entfernt.
+- **Was beim Codespace-Start tatsächlich lauscht:** Nichts von den festen Diensten. Es laufen keine Watchdog-Daemons mehr; `setup.sh` installiert nur und `start-on-boot.sh` entsperrt bei Bedarf Secrets. opencode v2 startet seinen Managed Service bei Bedarf selbst (dynamischer Loopback-Port, kein fester 4096-Listener). **Nicht** automatisch gestartet werden `antigravity-proxy` (`9878`) und der Browser-/VNC-Stack (`6082`/`5920`; nur manuell via `./infra/scripts/browser-start.sh`).
+- **Bindung des LLM-Proxys:** antigravity-proxy bindet bei manuellem Start
+  **ausschließlich auf Loopback** (`127.0.0.1:9878`). Port-Forwarding
+  funktioniert über Loopback genauso, aber der Proxy ist so nicht aus dem
   Netz erreichbar. Upstream band der antigravity hardcoded auf `":" + port`
   (alle Interfaces); `cmd/antigravity-oauth-proxy/main.go` liest deshalb jetzt
   `HOST` (Default `127.0.0.1`, `*` bewusst wieder auf 0.0.0.0), und
@@ -382,7 +309,7 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
     keinen Headless-Modus (einziges CLI-Kommando ist `login`); die interne
     `codebuff.com/api/v1/freebuff/session`-Admission wäre ein Shim, kein Weg.
      Für gratis-Modelle in opencode bleiben die BYOK-Pools (Groq, OpenRouter
-     `:free`, Z.ai GLM-Flash).
+     `:free`).
   - **Copy/Paste wie opencode `mouse: false`:** Freebuff (opentui) schaltet beim
     Start Mouse-Reporting ein (`CSI ? 1000/1002/1003/1006/1015/1016 h`) — danach
     ist die native Textauswahl des Terminals tot, man kann nichts markieren und
@@ -466,7 +393,7 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
   zum nächsten Codespace). Override: `GIT_USER_NAME=… GIT_USER_EMAIL=… auth.sh setup`
   — nur mit Bedacht, MAIN ist öffentlich und eine echte Adresse landet mit im Commit.
 - **Linter automatisch im Commit (seit 2026-10-01):** `.githooks/pre-commit`
-  (versioniert im Repo) fährt die Checks der **betroffenen** Sprache: glm2api
+  (versioniert im Repo) fährt die Checks der **betroffenen** Sprache: infra-Python
   `ruff`+`mypy`, antigravity-proxy `go vet`+`gofmt -l`, MAIN-eigenes JS
   (`infra/**.js`) `node --check` — jeweils **nur** wenn die passenden Dateien
   gestagt sind, damit Commits an fremde Teile nicht ausgebremst werden.
@@ -558,10 +485,7 @@ Modellname ändert daran nichts. Ein *eigener* Claude-Code-Client wäre mit dies
 Proxy ohnehin nicht möglich: er spricht nur Gemini-nativ (`/v1beta`) und
 OpenAI-kompatibel (`/v1/chat/completions`, `server.go:132-135`) und hat **kein**
 Anthropic-Messages-Endpoint — `/v1/messages` existiert nicht, und es gibt keinen
-Catch-all. Genau den braucht Claude Code. (Klarstellung 2026-09-28: das betrifft
-nur den antigravity-Proxy — der **glm2api**-Proxy hat `/v1/messages` sehr wohl
-(`server.py`, Anthropic-Adapter Z. 743–872). Die beiden Proxys sind an dieser
-Stelle nicht austauschbar.)
+Catch-all. Genau den braucht Claude Code.
 
 **Falls Claude Code später doch als eigener Client dazukommt, ist es trotzdem
 konfigurationsfrei:** seit **v2.1.277** liest er `AGENTS.md` nativ, und der
@@ -952,7 +876,7 @@ von `setup.sh` selbst gesetzt) und der Unlock konnte bei fehlender Passphrase
 endlos auf eine Eingabe warten (jetzt non-interaktiv, `SECRETS_NO_PROMPT=1`).
 
 Nicht mitkommen, aber rekonstruierbar: Browser-Profil, Ports.
-glm2api selbst kommt komplett mit (Code im Repo).
+Der antigravity-proxy-Code liegt im Repo.
 
 ## Codespace-Lifecycle — wann welcher Mechanismus greift
 
@@ -961,7 +885,7 @@ glm2api selbst kommt komplett mit (Code im Repo).
 | Codespace-**Neuerstellung** (Rebuild) | `postCreateCommand` → `setup.sh` | Voll-Setup: Pakete, opencode, uv, Secrets-Unlock, Git-Auth, Browser, MCP-Registrierung (keine LLM-Proxies, kein opencode-Server, keine Watchdogs) |
 | Codespace-**Resume** (Stopp→Start, Idle/Über Nacht) | `postStartCommand` → `start-on-boot.sh` | Secrets-Unlock bei Bedarf (`tokenrouter.key` fehlt); sonst nichts |
 | Laufzeit (opencode v2) | Managed Service von opencode | Startet bei Bedarf mit der opencode-CLI/TUI selbst; dynamischer Loopback-Port, kein fester Port, kein Daemon aus diesem Repo |
-| Laufzeit (manuelle Dienste) | `glm2api.sh start` / `antigravity-proxy/scripts/start.sh` / `browser-start.sh` | Nur auf ausdrücklichen Aufruf; `glm2api` (`8001`) und `antigravity-proxy` (`9878`) sind weiter unten dokumentiert, Browser/VNC (`6082`/`5920`) im Browser-Abschnitt |
+| Laufzeit (manuelle Dienste) | `antigravity-proxy/scripts/start.sh` / `browser-start.sh` | Nur auf ausdrücklichen Aufruf; `antigravity-proxy` (`9878`) und Browser/VNC (`6082`/`5920`) sind unten dokumentiert |
 | ~~Idle-Schutz (offene Commits vor Shutdown sichern)~~ | ~~`autosave-daemon.sh`~~ | Alle 30 Min: prüft auf uncommittete Änderungen oder ungepushte Commits → `save.sh` (add -A, commit, pull --rebase, push). Kein leerer Commit-Spam. Start via start-on-boot.sh + setup.sh, Lockfile `/tmp/opencode/autosave-daemon.lock`, Log `/tmp/opencode/autosave.log`. Shell: `autosave {status|start|stop|log}` |
 
 **Boot-Härtung (2026-10-01):** `start-on-boot.sh` ruft `secrets.sh unlock` mit
@@ -970,10 +894,9 @@ der Resume-Boot bei vorhandenem TTY unsichtbar auf die Passphrase warten (Ausgab
 geht nach `/dev/null`, der Hang bleibt ungesehen).
 
 **Proxy-Verhalten nach Stopp:** Prozesse sterben, `/tmp` (Logs) wird geleert —
-Code, venv und .env in MAIN überleben alles. `glm2api` und `antigravity-proxy`
-werden seit 2026-12-24 bei keinem Start mehr automatisch hochgezogen (Code bleibt
-im Repo; manuell via `./llm-proxies/rebuild.sh && ./infra/scripts/glm2api.sh start`
-bzw. `llm-proxies/antigravity-proxy/scripts/start.sh`).
+Code in MAIN überlebt alles. Der `antigravity-proxy` wird seit 2026-12-24 bei
+keinem Start mehr automatisch hochgezogen (Code bleibt im Repo; manuell via
+`llm-proxies/antigravity-proxy/scripts/start.sh`).
 
 - 2026-09-30: **Freebuff Session-Löschung in `/history` per Tastatur (`Delete`, `Ctrl+D`, `Ctrl+X`):**
   - **Befund:** Im `/history`-Menü konnten keine Sessions gelöscht werden. Die Analyse des Vendor-Bundles ergab: Freebuff implementierte das Entfernen (`actionLabel: "[×]"`, `onAction`) ausschließlich über einen Mausklick-Handler (`onClick: () => f(X, v)`), bot jedoch kein einziges Tastaturkürzel im UI (`onKeyIntercept` leitete nur Up/Down/Right/Enter/Esc/Ctrl+C weiter). Da das Mouse-Reporting für das benutzerdefinierte Setup (Mausrad-Scrollen, native Terminal-Auswahl, Copy/Paste) im PTY-Filter bewusst deaktiviert ist, empfing die App keine Mausklicks und Sessions waren unlöschbar.

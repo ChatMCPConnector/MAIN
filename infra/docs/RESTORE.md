@@ -72,9 +72,9 @@ bash .devcontainer/setup.sh
 ```
 
 Das stellt automatisch her: Systempakete, opencode, uv, Firefox-Browser-Runtime,
-rclone, **Secrets-Unlock** (alle API-Keys, LLM-Proxy-Credentials,
-rclone-Conf — Passphrase liegt als `config/passphrase` im Bundle), Git-Auth,
-MCP-Registrierung, glm2api-Proxy inkl. Start, Proxy- und Config-Watchdog.
+rclone, **Secrets-Unlock** (alle API-Keys, rclone-Conf — Passphrase liegt als
+`config/passphrase` im Bundle), Git-Auth und MCP-Registrierung. LLM-Proxies
+werden nicht mehr automatisch gestartet.
 
 Danach: Codespace einmal **Rebuild** (oder weiterarbeiten) — alles läuft wie vorher.
 

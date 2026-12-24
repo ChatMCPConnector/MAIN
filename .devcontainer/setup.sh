@@ -138,8 +138,8 @@ install -m 644 "$REPO_ROOT/config/opencode-cli.json" "$HOME/.config/opencode/cli
 echo "    opencode v2 CLI-Config installiert (~/.config/opencode/cli.json)."
 
 echo "==> [landscape] uv installieren (Python-Runtime für Repo-Tooling/Tests)..."
-# glm2api braucht Python 3.14 (pyproject: requires-python >=3.14) — das System-
-# python ist 3.12. uv installiert + managed die passende Version selbst; auch
+# Das Root-Projekt braucht Python 3.14 (pyproject: requires-python >=3.14) — das
+# System-python ist 3.12. uv installiert + managed die passende Version selbst;
 # `make check`/`verify-code` (ruff, mypy, pytest) laufen darüber.
 if ! command -v uv >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/uv" ]; then
   curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -213,7 +213,7 @@ echo "==> [landscape] Commit-Signierung abschalten..."
 # damit ein geerbtes `true` (alter Codespace/Repo-Config) nicht zurueckkommt.
 git -C "$REPO_ROOT" config --local commit.gpgsign false
 
-echo "==> [landscape] Git-Hooks aktivieren (pre-commit: ruff + mypy fuer glm2api)..."
+echo "==> [landscape] Git-Hooks aktivieren (pre-commit: ruff + mypy + Go + JS)..."
 # core.hooksPath zeigt auf die VERSIONIERTE .githooks/ im Repo — jeder Account
 # bekommt denselben Hook, kein per-Clone-Gefrickel. Der Pfad ist bewusst relativ:
 # er loest vom Repo-Root auf, und genau deshalb setzt ihn NUR dieses Skript aus
@@ -292,11 +292,9 @@ else
   echo "    SKIP: infra/mcp/opencode-sessions-mcp.js fehlt."
 fi
 
-# LLM-Proxies werden bewusst NICHT mehr automatisch gestartet (Entscheidung
-# 2026-12-24, glm2api + antigravity-proxy): Beide Codes bleiben unter
-# llm-proxies/ im Repo. Manueller Start:
-#   glm2api:          ./llm-proxies/rebuild.sh && ./infra/scripts/glm2api.sh start
-#   antigravity:      llm-proxies/antigravity-proxy/scripts/start.sh
+# LLM-Proxy wird bewusst NICHT mehr automatisch gestartet (Entscheidung
+# 2026-12-24): antigravity-proxy-Code bleibt unter llm-proxies/antigravity-proxy
+# im Repo, manuell via llm-proxies/antigravity-proxy/scripts/start.sh.
 echo "==> [landscape] LLM-Proxies: kein Autostart (Code bleibt unter llm-proxies/)..."
 
 echo "==> [landscape] Go-Toolchain installieren (antigravity-proxy-Build + Go-Checks)..."

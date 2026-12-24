@@ -12,8 +12,8 @@
 #     dieser Grenze werdenrot-Jobs zum Schalter, den man umlegt, und dann
 #     haben sie nichts mehr mehr wert.
 #
-# Updates werden NICHT automatisch gezogen (D-12 in glm2api/pyproject.toml:
-# Build-Abhängigkeiten exakt gepinnt). Der Job meldet, der Mensch entscheidet.
+# Updates werden NICHT automatisch gezogen (D-12: Build-Abhängigkeiten exakt
+# gepinnt, siehe Root-pyproject.toml). Der Job meldet, der Mensch entscheidet.
 
 name: deps-audit
 

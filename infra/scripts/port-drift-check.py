@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """port-drift-check.py — Ports gegen ihre einzige Quelle halten.
 
-Warum überhaupt: die Ports 8001/9878 stehen in `ports.sh`, in
-`.devcontainer/devcontainer.json`, in `infrastructure.md` und in den
-Start-Skripten. Das ist keine Dokumentationsfrage, sondern ein Check-Problem
+Warum überhaupt: Port `9878` steht in `ports.sh`, in
+`.devcontainer/devcontainer.json`, in `infrastructure.md` und im
+Start-Skript des Proxys. Das ist keine Dokumentationsfrage, sondern ein Check-Problem
 (PLAN §11) — Umschreiben der Doku hält nichts dauerhaft, ein Gate schon.
 
 Was geprüft wird — genau drei Stellen, die Ports *aufzählen*, nicht die vielen
@@ -47,7 +47,6 @@ DEVCONTAINER = REPO / ".devcontainer" / "devcontainer.json"
 # zwei Dateien statt einer. (opencode v2 hat keinen festen Port; der frühere
 # 4096-Server ist entfernt.)
 BINDING_SCRIPTS = [
-    "infra/scripts/glm2api.sh",
     "llm-proxies/antigravity-proxy/scripts/start.sh",
 ]
 
@@ -55,7 +54,7 @@ BINDING_SCRIPTS = [
 # einem Kommentar oder in einer Health-URL auftaucht, ist kein gebundener Port.
 #
 # Die Anführungszeichen sind nicht optional — sowohl unquotierte als auch
-# quotierte Zuweisungen wie `PORT="4096"` oder `PORT=8001` kommen vor.
+# quotierte Zuweisungen wie `PORT="4096"` oder `PORT=9878` kommen vor.
 PORT_PATTERNS = [
     re.compile(r"""^\s*(?:export\s+)?PORT\s*=\s*["']?(\d{4,5})["']?\s*$"""),
     re.compile(r"--port[=\s]+(\d{4,5})\b"),
@@ -68,7 +67,7 @@ def labelled_ports() -> dict[int, str]:
     """Lese die case-Arme aus ports.sh. Single Source of Truth."""
     text = PORTS_SH.read_text(encoding="utf-8")
     out: dict[int, str] = {}
-    # 8001) echo "glm2api-Proxy";;
+    # 9878) echo "antigravity-proxy";;
     for m in re.finditer(r"(\d{4,5})\)\s*echo\s+\"([^\"]+)\"", text):
         out[int(m.group(1))] = m.group(2)
     return out

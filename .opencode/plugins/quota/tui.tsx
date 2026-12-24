@@ -1,9 +1,9 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { Show } from "solid-js"
 
-// Antigravity ist als opencode-Provider entfernt (nur noch glm2api). Damit ist
-// auch die Google-Quota-Anzeige in der rechten Sidebar obsolet; der Ordner
-// llm-proxies/antigravity-proxy bleibt bestehen. Hier nur noch Context.
+// Antigravity ist als opencode-Provider entfernt; der Ordner
+// llm-proxies/antigravity-proxy bleibt bestehen, wird aber nicht mehr genutzt.
+// Hier nur noch der Context-Bereich.
 export default Plugin.define({
   id: "context.sidebar",
   setup(context) {

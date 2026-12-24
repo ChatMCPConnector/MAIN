@@ -25,8 +25,7 @@
 `infrastructure.md` ist die volle Akte — die brauchst du selten ganz. Für den
 Alltag:
 
-- `llm-proxies/glm2api/` — Python-Haupt-Proxy (Port 8001), `src/` + `tests/`, uv.
-- `llm-proxies/antigravity-proxy/` — Go (Port 9878), `mise`-Tasks, Binary wird gebaut.
+- `llm-proxies/antigravity-proxy/` — Go (Port 9878), `mise`-Tasks, Binary wird gebaut; wird nicht mehr genutzt/automatisch gestartet, Code bleibt im Repo.
 - `infra/scripts/` — Shell-Werkzeugkasten (`save.sh`, `secrets.sh`, `timeout.sh`, …).
 - `infra/scripts/freebuff_patch.py` — die **Byte-Patches** des freebuff-Binaries
   (Mausrad-Scroll, `Entf` löscht eine Session in `/history`, Wortgrenzen,
@@ -94,7 +93,6 @@ Normale Code-, Doku- und Config-Edits sind keine Infrastruktur-Änderung: keine 
 | `make verify` | `verify-codespace.sh` (read-only, prüft die **laufende** Kette) |
 | `make verify-code` | nur der Quellcode-Teil — braucht keine Dienste, kein Bundle, kein Netz |
 | `make ci` | `check` + `verify-code` + `deps`: exakt das, was GitHub Actions fährt |
-| `make smoke` | echter Live-Smoke-Test gegen den laufenden glm2api (dauert Minuten) |
 | `make check-all` | `check` + `verify` |
 | `make help` | alle Targets |
 
@@ -102,7 +100,6 @@ Nur ein Teil:
 
 | Bereich | Befehl |
 |---|---|
-| glm2api (Python) | `make lint-py` / `make test-py` |
 | antigravity-proxy (Go) | `make lint-go` / `make test-go` |
 | MAIN-eigenes JS | `make lint-js` |
 | Shell | `make syntax-sh` (bash -n über alle getrackten Skripte) |
@@ -129,7 +126,7 @@ fehl, bricht der Commit ab:
 
 | gestagte Dateien | läuft |
 |---|---|
-| `llm-proxies/glm2api/**.py`/`toml` | `ruff check .` + `mypy src` |
+| `infra/scripts/**.py`, `infra/tests/**.py`, `pyproject.toml`/`uv.lock` | `ruff check .` + `mypy` |
 | `llm-proxies/antigravity-proxy/**` (`.go`, `go.mod`/`go.sum`) | `go vet ./...` + `gofmt -l` |
 | `infra/**.js` | `node --check` |
 
