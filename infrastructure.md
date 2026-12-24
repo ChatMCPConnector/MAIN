@@ -28,7 +28,7 @@ Verhaltensregeln für Agenten (wird von opencode automatisch gelesen).
 ## Schnellstart
 
 Codespace bauen → `setup.sh` stellt ALLES automatisch wieder her (Systempakete,
-opencode, uv, Secrets-Unlock, Git-Auth, Freebuff-CLI, Browser-Runtime, MCP).
+opencode, uv, Secrets-Unlock, Git-Auth, Browser-Runtime, MCP).
 Der `antigravity-proxy` liegt als Code unter `llm-proxies/` im Repo, wird aber
 **nicht mehr automatisch gestartet** (manuell:
 `llm-proxies/antigravity-proxy/scripts/start.sh`). Danach:
@@ -47,27 +47,15 @@ Aliase (via `infra/scripts/aliases.sh`, automatisch in .bashrc): `save`, `auth`,
 
 - Ports 3000/8000 (Apps); `6082` (noVNC, nur nach `browser-start.sh`) ist in VS Code geforwardet; `9878` (antigravity-proxy) nur bei manuellem Start — kein Autostart, kein Port-Forwarding. Kein fester opencode-Server-Port (v2 Managed Service, dynamischer Loopback-Port)
 - opencode, Default-Modell `opencode/deepseek-v4.1-flash-free#max` (Free-Modell, Reasoning-Variante `max`; Antigravity ist dort entfernt, der Proxy unter `llm-proxies/` bleibt)
-- Freebuff CLI: kostenloser, werbefinanzierter Coding-Agent, **ohne
-  Versions-Pin** (`freebuff@latest`, Entscheidung 2026-09-27), liegt wie opencode
-  ephemer in `$HOME/.local/share/freebuff` (Wrapper `freebuff` im PATH), Login
-  verschlüsselt im Secret-Bundle → in jedem Codespace eingeloggt.
-  `cd <projekt> && freebuff`. Die vier Byte-Patches (Mausrad, Entf in
-  `/history`, …) liegen in `infra/scripts/freebuff_patch.py` und werden vom
-  Wrapper bei jedem Start nachgezogen — der Launcher ersetzt das Binary sonst
-  bei jedem Update.
-  Kein API-Endpoint für opencode (kein OpenAI-kompatibler Server, kein
-  Headless-Modus); werbefinanziert, Prompts werden zur Ad-Personalisierung
-  ausgewertet → nichts Geheimes rein.
 - `config/passphrase`: Entschlüsselungs-Passphrase als Klartext im Repo → jeder
   eigene Codespace entsperrt sich beim Start selbst. Sie ist NUR ein
   Entschlüsselungswort — nie ein Secret/PAT als Passphrase zweckentfremden
   (der alte PAT wurde dadurch geleakt und von GitHub revoked).
 - `config/secrets.enc` (+ Manifest): verschlüsseltes Bundle mit
-  `pat`, `antigravity-oauth_creds.json`,
-  `env`, `opencode-auth.json`, `rclone.conf`,
-  `freebuff-credentials.json`, `tokenrouter.key` → landen beim Unlock unter
-  `~/.config/landscape/`, `~/.local/share/opencode/auth.json`, `.env`,
-  `~/.config/rclone/` bzw. `~/.config/manicode/` (Freebuff-Login).
+  `pat`, `antigravity-oauth_creds.json`, `env`, `opencode-auth.json`,
+  `rclone.conf`, `tokenrouter.key` → landen beim Unlock unter
+  `~/.config/landscape/`, `~/.local/share/opencode/auth.json`, `.env` und
+  `~/.config/rclone/`.
 - `./infra/scripts/secrets.sh lock|unlock|status` verwaltet das Bundle.
   `unlock` probiert **alle** Passphrase-Kandidaten durch, bis einer das Bundle
   tatsächlich entschlüsselt (`LANDSCAPE_PASSPHRASE`, dann `config/passphrase`,
@@ -176,7 +164,7 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
   haelt beide Seiten synchron (Maus aus, Bildvorschau an, Halbseiten-Scrollen).
 - **Das Mausrad lässt sich in VS Code nicht umleiten.** Ohne Mouse-Reporting
   übersetzt **xterm.js das Rad in `up`/`down`** (live gemessen: die Testsession
-  bekam `ESC[A`/`ESC[B`, siehe `infra/scripts/freebuff-pty.py`-Log). Eine
+  bekam `ESC[A`/`ESC[B`). Eine
   Keybinding auf `mousewheel up/down` ist **kein gültiges Keybinding** — laut
   VS-Code-Referenz besteht die `key`-Liste aus Buchstaben, Ziffern, Pfeilen,
   `pageup`/`pagedown`, `home`/`end`, `tab`/`enter`/`escape`/`space`/`backspace`/
@@ -261,79 +249,6 @@ In langen Konversationen kann ein einzelner, scheinbar harmloser Prompt in kürz
   sie brachte auf GitHub nur „signed, unverified", weil der Key pro Codespace
   neu ist. Kein Ersatz, keine Prüfung im Verify — nichts hängt an Signaturen.
 
-- **Freebuff CLI** (werbefinanzierter, kostenloser Coding-Agent von CodebuffAI),
-  **keine Versions-Pin** (Nutzerentscheidung 2026-09-27: `freebuff@latest`, weil
-  der Pin ohnehin nichts brachte — der Launcher lädt das native Binary selbst
-  nach), automatisch via setup.sh — **nach** dem Secrets-Schritt, weil der Login
-  aus dem Bundle kommt. Modell **bewusst wie opencode**: das Repo *verwaltet* die
-  Installation, die Dateien liegen ephemer in `$HOME/.local/share/freebuff`, der
-  Einstiegspunkt ist der Wrapper `~/.local/bin/freebuff` (PATH via `aliases.sh`).
-  **Nichts unter `/workspaces`** — ein früherer Zwischenstand hatte das native
-  Binary zwischen `/workspaces/freebuff/bin/` und `$HOME` hin- und herkopiert;
-  der ist verworfen.
-  - **Zwei Ebenen, die man unterscheiden muss:** die npm-Seite (Launcher, ohne
-    Pin) und das **native Binary, das der Launcher selbst nachlädt** — es zieht
-    immer das *neueste* veröffentlichte Binary (live belegt: npm-Pin 0.0.203,
-    Launcher zog 0.0.204 und schrieb `.freebuff-0.0.204-*.tar.gz.part` nach
-    `$HOME`). Das heißt: **jedes Update ersetzt ungefragt `~/.config/manicode/
-    freebuff`** — und die vier Byte-Patches (siehe „Byte-Patches") liegen als
-    Bytes in genau dieser Datei. Sie sind deshalb nicht mehr Sache des
-    Codespace-Builds allein, sondern werden **bei jedem Start** nachgezogen
-    (`freebuff_patch.py --ensure` aus dem Wrapper). Die `.part`-/
-    `.freebuff-download-temp-*`-Reste räumt dasselbe Skript auf (live am
-    2026-10-02: drei Reste mit je 133 MB).
-  - **Binary-Pfad ist im Launcher hart verdrahtet:** `~/.config/manicode/freebuff`
-    (`launcher.js`: `path.join(os.homedir(), '.config', 'manicode')`). Das native
-    Binary kennt zusätzlich `FREEBUFF_CONFIG_DIR` — **nicht** setzen: der Launcher
-    würde den Login weiter nach `~/.config/manicode` schreiben, das Binary sucht
-    ihn dann unter dem anderen Pfad, und es landet bei jedem Start ein
-    `No auth token available` im Log.
-  - **Preis des `$HOME`-Modells:** `$HOME` ist ephemer, also lädt jeder neue
-    Codespace das 136-MB-Binary neu. Frische Installation live gemessen:
-    **12-24 s** (davon 1-3 s npm, Rest Download, schwankt mit dem Netz — vier
-    Läufe: 12,3 / 12,6 / 16,3 / 23,6 s). Der Login überlebt das, weil er im
-    Secret-Bundle liegt.
-  - **Login:** `~/.config/manicode/credentials.json` (Account-Token +
-    Fingerprint) liegt **verschlüsselt** in `config/secrets.enc`
-    (`secrets.sh` packt `freebuff-credentials.json`, Unlock legt es mit 0600
-    zurück) → in jedem neuen Codespace eingeloggt. `freebuff login` geht nicht
-    headless (gibt eine Browser-URL aus und wartet). **Der Token kann
-    serverseitig ablaufen** — dann einmal `freebuff login` + `secrets.sh lock`
-    + `save`.
-  - **Kosten/Modell:** 100 Freebucks/Tag (Reset Mitternacht PT), werbefinanziert
-    (Text Ads, Prompts werden zur Ad-Personalisierung ausgewertet), Modelle mit
-    Training-Freigabe u.a. DeepSeek V4/V4.1 Flash, Muse Spark, Space Bunny
-    Alpha. **Nicht** mit Secrets, `.env` oder Kundencode füttern. Session =
-    60-Minuten-Slot (`/end-session` beendet vorzeitig, ungenutzte Freebucks
-    werden erstattet, nach 5 min Idle läuft keine Zeit mehr).
-  - **Keine API für opencode:** es gibt keinen OpenAI-kompatiblen Endpoint und
-    keinen Headless-Modus (einziges CLI-Kommando ist `login`); die interne
-    `codebuff.com/api/v1/freebuff/session`-Admission wäre ein Shim, kein Weg.
-     Für Gratis-Modelle in opencode bleiben die konfigurierten Provider
-     (native opencode-Free-Modelle, TokenRouter-Free).
-  - **Copy/Paste wie opencode `mouse: false`:** Freebuff (opentui) schaltet beim
-    Start Mouse-Reporting ein (`CSI ? 1000/1002/1003/1006/1015/1016 h`) — danach
-    ist die native Textauswahl des Terminals tot, man kann nichts markieren und
-    kopieren. **Einen Config-Kniff gibt es nicht:** weder `settings.json`-Key
-    (dort werden nur `mode`, `adsEnabled`, `freebuffModel` gelesen), noch
-    CLI-Flag, noch Env-Variable — am Binary 0.0.204 verifiziert; opentui kennt
-    intern `useMouse` (Default `true`), Freebuff setzt es nicht. Lösung wie bei
-    opencode, nur außen: `infra/scripts/freebuff-pty.py` (pty-Relay) filtert
-    **nur** die Maus-Sequenzen aus dem Output, lässt aber `?2004` bracketed
-    Paste, `?1004` Fokus, `?1049` Alternate Screen und Kitty-Keys unangetastet;
-    Eingaben und Cursor-Position-Antworten gehen unverändert durch, SIGWINCH
-    wird durchgereicht, Exit-Code des Kindes wird zurückgegeben. Der Wrapper
-    `~/.local/bin/freebuff` startet das TUI nur bei echtem TTY darüber,
-    sonst direkt (`FREEBUFF_NO_PTY_FILTER=1` erzwingt den Direktstart).
-    **Live verifiziert, nicht behauptet:** Aufzeichnung eines echten
-    TUI-Starts mit leerem Config-Dir — mit Filter **null** Maus-Modi im Stream,
-    ohne Filter `?1000h ?1002h ?1003h ?1006h`; TUI rendert in beiden Fällen
-    (Login-Screen), Bidirektional-Relay und Exit-Code (42) im Einzeltest.
-    Preis wie bei opencode: das Mausrad scrollt wieder im Terminal statt in der
-    App. **Nach einem Update des Wrappers (`freebuff-install.sh`) muss eine
-    laufende Session neu gestartet werden** — der Filter hängt am Startpfad.
-  - **Rückweg:** `rm -rf ~/.local/share/freebuff ~/.local/bin/freebuff ~/.config/manicode`
-    (Bundle-Eintrag `freebuff-credentials.json` bleibt, ist nur ungenutzt).
 - **opencode ist gepinnt, mit EINER Quelle der Wahrheit:** dem
   `@opencode/cli`-Dep in `.opencode/package.json` (der Versions-Helfer
   unterstützt für alte v1-Stände weiterhin `@opencode-ai/plugin`). Das ist
@@ -539,230 +454,26 @@ gesichert, wenn ein Agent etwas committen will. Der Preis ist dokumentiert: fäl
 der Codespace zwischen zwei Arbeitsgängen weg, ist der Drive-Stand so alt wie der
 letzte `save.sh`.
 
-### Maus, Copy/Paste & Scrollen in TUIs (opencode + Freebuff)
+### Maus, Copy/Paste & Scrollen in opencode
 
-**Es gibt genau eine Betriebsart, und sie ist die mit dem pty-Filter (Maus aus).**
-Nach vier Umbau-Runden entschieden, weil sie die einzige ist, die
-`Ctrl+C`/`Ctrl+V` **und** Mausrad-Scrollen gemeinsam liefert.
-
-| Fähigkeit | Zustand | Wie |
-|---|---|---|
-| `Ctrl+C` kopiert | ✅ | Terminal-Auswahl per Maus-Drag, dann `Ctrl+C`. xterm.js kopiert **nur mit Auswahl**; ohne Auswahl geht `Ctrl+C` als `^C` an die App = Interrupt |
-| `Ctrl+V` fügt ein | ✅ | bracketed Paste (`?2004h` bleibt vom Filter unangetastet), live geprüft: `ESC[200~textESC[201~` landet in der Eingabe |
-| Mausrad scrollt | ✅ | ohne Mouse-Reporting schickt xterm.js das Rad als `up`/`down`; der Filter hängt sie **kontextabhängig** auf `PageUp`/`PageDown` um |
-| Output-Block aufklappen | ❌ | nur per Klick, und Klicks kommen nicht durch (siehe Punkt 1) |
-
-**Warum genau das die richtige Wahl ist — und nicht die Maus.** Beide Wege
-wurden gebaut und am echten TUI-Stream verifiziert:
-
-| | Maus an (Filter aus) | **Maus aus (Filter an, Default)** |
-|---|---|---|
-| `Ctrl+C` | ✗ Interrupt der App | ✅ **kopiert** |
-| `Ctrl+V` | ✅ | ✅ |
-| Rad scrollt die Unterhaltung | ✅ | ✅ (über die Umleitung) |
-| Rad scrollt den Output-Block | ✅ | ✗ |
-| Block aufklappen (5 → voll) | ✅ | ✗ |
-
-Die Entscheidung fiel gegen die Maus, weil **Kopieren im Alltag häufiger ist als
-ein langer Output-Block** — und weil der Verlust bei der Maus *auch* das
-Kopieren betrifft, während der Verlust bei der Maus-aus-Variante nur den
-Block betrifft, dessen vollständigen Inhalt es trotzdem gibt: `/copy` (Alias
-`copy-chat`) legt den **gesamten** Chat in die Zwischenablage, `/export`
-(Alias `export-chat`) schreibt ihn als Datei.
-
-**1. Was die Maus ausliefert — und warum sie den Filter nicht überlebt.**
-Belegt am Bundle, nicht vermutet:
-
-* Output-Bloecke rendert `wAH` — `expandable$=!0, maxVisibleLines:L` mit
-  `J = L ?? (expandable ? 5 : 10)`, also **5 Zeilen collapsed, 10 bei nicht
-  aufklappbarem Block**. Ausklappen: `onClick`.
-* opentui vergibt Fokus **per Klick**:
-  `processMouseEvent($), this.autoFocus && $.type==="down" && $.button===0 … while(L){if(L.focusable){L.focus();break}L=L.parent}`
-  und **nur ein fokussierter ScrollBox** übersetzt `pageup`/`up` in `scrollBy`
-  (0,5 bzw. 0,2 Viewport).
-* freebuff setzt nirgends `focusable` und fokussiert nur die Eingabe
-  (`.focus()` auf `inputRef`), und die **vollständige** Action-Liste der App
-  lautet `toggle-agent-mode`, `toggle-all`, `toggle-dock-panel`,
-  `toggle-sponsored-dock` — **kein `expand`, kein `collapse`, kein `scroll-block`**.
-
-**Der Fokus im Output-Block entsteht also ausschließlich per Klick, und der
-Filter entfernt genau diese Klicks.** Das ist der Preis der Wahl — und er ist
-begrenzt: der Inhalt ist vollständig erreichbar, nur nicht *im TUI*
-sichtbar.
-
-**2. Was der Filter tut (und was er unangetastet lässt).** `freebuff-pty.py`
-ist ein pty-Relay, das ausschließlich Mouse-Reporting entfernt
-(`?1000/1001/1002/1003/1005/1006/1015/1016 (h|l)`). Unangetastet: `?2004`
-bracketed Paste, `?1004` Fokus, `?1049` Alternate Screen, Kitty-Keys. Am echten
-TUI-Stream verifiziert: alle vier Maus-Sequenzen weg, `?2004h` und `?1004h`
-da. Bidirektional-Relay, SIGWINCH-Durchreichung und Exit-Code sind
-implementiert und getestet.
-
-**3. Wie Opencode und Freebuff aufgebaut sind (Pfeiltasten, PageUp/Down und Mausrad).**
-Das Fundament ist die Arbeitsweise von `xterm.js` im Browser:
-Sobald Mouse-Reporting deaktiviert ist (damit native Textauswahl und `Ctrl+C` / `Ctrl+V`
-funktionieren), sendet der Browser beim Drehen des Mausrads im Alternate Screen Buffer
-hartcodiert dieselben Bytes wie die Pfeiltasten der Tastatur:
-- Rad hoch = `\x1b[A` (Pfeil hoch)
-- Rad runter = `\x1b[B` (Pfeil runter)
-
-Da xterm.js und VS Code keine Einstellung bieten, um das Mausrad im Terminal auf andere
-Sequenzen umzulegen, müssen die TUI-Anwendungen bzw. ihre Umhüllungen das Verhalten regeln:
-
-#### A. Wie Opencode aufgebaut ist (tastatur-first, native Config)
-Opencode besitzt eine eigene Keybinding-Konfiguration — v1 in `.opencode/tui.json`,
-v2 in `config/opencode-cli.json` (von `setup.sh` nach `~/.config/opencode/cli.json`
-installiert; die Keybinds sind 1:1 gemappt):
-```json
-{
-  "mouse": false,
-  "keybinds": {
-    "messages_half_page_up": "up,ctrl+alt+u",
-    "messages_half_page_down": "down,ctrl+alt+d",
-    "input_move_up": "none",
-    "input_move_down": "none",
-    "history_previous": "ctrl+up",
-    "history_next": "ctrl+down"
-  }
-}
-```
-* **Mausrad / Pfeiltasten:** Da `messages_half_page_up: "up"` gesetzt ist, scrollen Auf-/Ab-Pfeile die Unterhaltung in Halbseiten-Schritten.
-* **Eingabezeile:** `input_move_up: "none"` verhindert, dass Pfeiltasten den Prompt oder die Prompt-Historie verschieben.
-* **Historie:** Weicht bewusst auf `ctrl+up` / `ctrl+down` aus.
-* Opencode benötigt keinen PTY-Filter für Tasten, weil es eine vollständige native Keybind-Engine besitzt.
-
-#### B. Wie Freebuff aufgebaut ist (Mausrad 1:1 PageUp/Down + native Menüs)
-Freebuff besitzt keine Keybinding-Konfigurationsdatei. Deshalb wird die Trennung
-über zwei abgestimmte Mechanismen erreicht:
-
-**Alle Byte-Patches liegen in `infra/scripts/freebuff_patch.py`** (nicht mehr in
-`freebuff-install.sh` — das Skript installiert nur noch und ruft den Patcher
-auf). Vier Patches, alle **längengleich** (das Bundle hängt an Fixed Offsets im
-ELF), alle mit **Mustersuche statt Namenssuche** und alle mit der Regel
-`!= 1 Treffer → unangetastet melden, nie raten`:
-
-1. **Scroll-Schrittweite (`patch_scroll_step`):** freebuff springt hartcodiert
-   80 % des Viewports pro `scroll-up` (`Math.floor(X*VAR)` mit `VAR=0.8` neben
-   `viewport.height`; der Variablenname ist von `fOA` über `$hA` bis `jzA`
-   umbenannt worden — deshalb Mustersuche). Gepatcht auf **0,5**, also eine halbe
-   Seite wie opencode (`messages_half_page_up: up`).
-
-2. **Mausrad = Scroll (`patch_arrow_scroll`):**
-   Im kompilierten Bundle von `~/.config/manicode/freebuff` leitet ein 90-Byte-Patch
-   `case "history-up"` und `case "history-down"` im Action-Dispatcher direkt auf `onScrollUp()`
-   und `onScrollDown()` um — ohne Maus-Reporting ist das Mausrad dasselbe Byte wie die
-   Pfeiltaste, also ist dieser Patch das, was das Rad überhaupt scrollen lässt.
-   *Sicherheitsnetz:* Falls ein nativer Pfeil bei leerem Prompt durchrutscht, scrollt er
-   die Unterhaltung statt die Prompt-Historie zu verändern.
-
-3. **Saubere Wort-/Zeilengrenzen (`patch_word_boundary`):**
-   In Freebuffs Wortbewegungsfunktionen (0.0.204 hießen sie `LGA`/`_GA`, in 0.2.12
-   `iKA`/`yKA` — **der Minifier benennt um**, deshalb greift der Patch über die
-   gefundenen Bezeichner) fraß die originale Schleife
-   (`while($>0&&/\s/.test(H[$-1]))$--;while($>0&&!/\s/.test(H[$-1]))$--;`)
-   Leerzeilen und das vorherige Wort in einem einzigen Schritt mit, sodass der Cursor über Zeilen hinweg
-   immer sofort am Zeilenanfang landete und `Strg+Backspace` die Zeile darüber mitlöschte.
-   Der Patch trennt Whitespace- und Wortschritte sauber (`s = $>0 && /\s/.test(...)`):
-   Steht der Cursor nach Zeilenumbrüchen am Zeilenanfang (`|Hey`), springt `Strg+Links` bzw. löscht
-   `Strg+Backspace` präzise bis zum Zeilenende der vorigen Zeile (`Hey|`), statt das Wort mitzureißen.
-
-4. **Session-Löschung in `/history` (`patch_history_delete`):**
-   Freebuff implementiert das Löschen von Chats in `/history` ausschließlich per Mausklick auf `[×]` (`onClick: () => f(X, v)`),
-   bietet jedoch kein Tastaturkürzel im UI an (`onKeyIntercept` leitete nur Up/Down/Right/Enter/Esc/Ctrl+C ab).
-   Weil das Mouse-Reporting für das benutzerdefinierte Setup (Mausrad-Scrollen, native Terminal-Auswahl, Copy/Paste)
-   im PTY-Filter bewusst deaktiviert ist, empfing die App keine Mausklicks und Sessions waren unlöschbar.
-   Der atomare Patch erweitert `onKeyIntercept` um `Delete` (`Entf`), `Ctrl+D` und `Ctrl+X` auf der fokussierten Session
-   (`s = F[R]`), ruft die native Löschaktion `l(s)` auf und aktualisiert die Statuszeile längengleich
-   (`Click [×] to remove` -> `Del / Ctrl+D to remove`; **optional** — der Text fehlt in
-   0.2.12, der Patch selbst sitzt trotzdem).
-
-5. **Update-Festigkeit (`--ensure` aus dem Wrapper, Stamp-Datei):**
-   Weil der Launcher das Binary jederzeit ersetzt, prüft der Wrapper **bei jedem
-   Start** `freebuff_patch.py --ensure`: eine Stamp-Datei (Größe + mtime +
-   Formatversion) gegen das Binary, patchen nur bei Änderung. Normalfall **ein
-   `stat()` (~0,09 s)**, nach einem Update einmalig ein Durchlauf über 136 MB
-   (**2,4 s** live gemessen, inkl. Schreiben und Starttest `freebuff --version`).
-   Passt ein Muster nicht mehr (Struktur-Drift), startet freebuff trotzdem und
-   meldet es: Exit 1, Zustand in `~/.config/manicode/freebuff-patch.status`.
-   **`--check` schreibt nichts** und ist der read-only Verifier in
-   `verify-codespace.sh` („freebuff-Patches sitzen").** Tests:
-   `infra/tests/test_freebuff_patch.py` (21 Fälle) pinnen die Update-Festigkeit —
-   das Fixture trägt **absichtlich andere Bezeichner** als das echte Bundle, ein
-   Test prüft die Idempotenz (das hätte den Footer-Text-Bug gefangen) und einer,
-   dass generierte Bezeichner keine belegten Namen kollidieren.
-
-6. **PTY-Filter (`infra/scripts/freebuff-pty.py`):**
-   * **Im Chat-Fenster (1:1 Replikation von PageUp/PageDown):**
-     Egal ob der Prompt leer ist oder Text darin getippt wird: Auf-/Ab-Pfeile werden
-     **immer und sofort zu `PageUp` (`\x1b[5~`) und `PageDown` (`\x1b[6~`)**.
-     *Hintergrund:* Freebuff ignoriert Pfeiltasten bei befülltem Prompt (`return {type: "none"}`),
-     während `PageUp`/`PageDown` immer und ausschließlich das Nachrichtenfenster scrollt und den
-     Schreibbanner nie berührt.
-   * **In Menüs & Modaldialogen (Pfeiltasten 100% nativ):**
-     - **Slash-Menü (`/`):** Erkannt über `text.startswith("/")` → Pfeiltasten nativ für die Befehlsauswahl.
-     - **Modale Screens (`/history`, `/model`):** Erkannt über Screen-Muster
-       (`Select a chat to resume`, `Search chats...`, `choose model`) → Pfeiltasten nativ für die Listenauswahl.
-     - **Agenten-Fragen (`ask_user` / OptionsList, 1..N Fragen):**
-       Erkannt über Screen-Muster (`questions for you`, `Close ✕`, `(click to answer)`,
-       `Type your own answer`, `Select multiple options`, `Type your answer...`).
-       Pfeiltasten bleiben nativ.
-      - **Multi-Fragen-Unterstützung (Frage 1 → 2 → 3...):**
-        Enter schließt den Fragenmodus bewusst **nicht** (da Enter von Frage 1 zu Frage 2, 3 etc. springt!).
-        Erst wenn alle Fragen abgeschlossen sind (`Your answer:`, `Your answers:`, `You skipped the`,
-        `User answered:`, `User skipped`) oder der Nutzer mit Esc / Strg+C abbricht, schaltet der Filter
-        zurück auf PageUp/Down im Chat.
-   * **Schalter:** Default (`auto`): Chat → PageUp/PageDown, Menüs nativ;
-     `FREEBUFF_ARROW_PAGE=1`: alle Pfeile → PageUp/PageDown (Diagnose);
-     `FREEBUFF_NO_ARROW_PAGE=1`: Pfeile überall nativ.
-    * **Wort-Navigation und Wort-Löschung (Strg+Links/Rechts, Strg+Backspace):**
-      - Standard-Terminals (xterm.js / VS Code) senden `Strg+Links` als `\x1b[1;5D`, `Strg+Rechts` als `\x1b[1;5C` und `Strg+Backspace` als `\x08` (ASCII BS).
-      - Freebuff (opentui) unterstützt intern Wortsprünge nur über Alt/Option (`\x1b[1;3D`, `\x1b[1;3C`) und Wortlöschen über `Ctrl+W` (`\x17`) / Alt+Backspace (`\x1b\x7f`).
-      - Der PTY-Filter übersetzt `Strg+Links` auf `Alt+Links`, `Strg+Rechts` auf `Alt+Rechts` und `Strg+Backspace` auf `\x17`.
-      - Bleibt in allen Modi (Chat, Menüs, Modals) aktiv, ohne das Binary anzufassen.
-
-**5. Umleiten des Rads selbst geht nicht.** `.vscode/keybindings.json` mit
-`mousewheel up`/`down` ist **kein gültiges Keybinding**: VS Code listet als
-akzeptierte `key`-Werte Buchstaben, Ziffern, Pfeile, `pageup`/`pagedown`,
-`home`/`end`, `tab`/`enter`/`escape`/`space`/`backspace`/`delete` und
-Nummernblock — `mousewheel` steht nicht darin und wird nicht dispatcht. Die
-probeweise eingefügte Datei ist entfernt; der Weg ist im Changelog dokumentiert,
-damit ihn niemand wieder geht.
-
-**6. Scroll-Schrittweite: kein Versions-Pin, Patch per Mustersuche.**
-freebuff aktualisiert sich so schnell, dass ein Pin ständig veraltet — der
-Nutzer hat ihn am 2026-09-27 abgeschafft. `freebuff-install.sh` installiert
-jetzt `freebuff@latest` und überspringt nur, wenn die installierte Version
-**gleich** der aktuellsten aus `npm view` ist.
-
-Die Schrittweite selbst (`0.8` Bildschirmhöhe pro Tastendruck) bleibt ein
-**Vendor-Patch**, aber **mustersuche- statt namensbasiert** — das war die
-Lehre aus dem ersten Update:
-
-| | 0.0.204 | 0.1.0 |
-|---|---|---|
-| Faktor-Variable | `fOA` | `$hA` |
-| Definition | `fOA=0.8` | `$hA=0.8` |
-| namensbasierter Patch | ✅ | ❌ **tot** (Rename) |
-
-Der Patch findet jetzt die **Struktur**, nicht den Namen:
-`Math.floor(<A>*<VAR>)` im Kontext von `viewport.height` → Definition
-`<VAR>=<0.x>` → **genau diese eine** Zahl ersetzen (0.8 → 0.5, gleiche Länge).
-Damit überlebt er ein Rename. Bricht die Struktur künftig ab, meldet das Skript
-`Struktur nicht erkannt` und lässt das Binary **unangetastet** — nie still
-falsch. `FREEBUFF_SCROLL_STEP` steuert den Zielwert (Default **0.5**, also
-halbe Seite). Weitere Sicherheitskette wie gehabt: Patch nur bei genau einer
-Definitionsstelle, Backup unter `~/.config/manicode/freebuff.orig`, und
-`verify_after_patch` startet das Binary und **spielt das Backup zurück**, wenn es
-nicht mehr startet. Läuft gerade eine Session, wird der Patch übersprungen
-(ETXTBSY) und beim nächsten Build nachgeholt. Rückweg jederzeit:
-`cp ~/.config/manicode/freebuff.orig ~/.config/manicode/freebuff`.
-
-**6. Messen statt Behaupten.** `FREEBUFF_PTY_DEBUG=<datei>` protokolliert nur
-Esc-/Steuersequenzen, die das Kind liest (getippter Text nur als Byte-Laenge
-`<12B text>`). Damit ist in Sekunden beantwortbar, ob eine Taste ankommt —
-statt einen 136-MB-Bundle zu sezieren. Genau dieser Logger hat in dieser
-Sitzung zwei Fehldiagnosen verhindert und zwei echte Fehler gefunden.
-
+- Opencode nutzt die native Keybinding-Config: v1 in `.opencode/tui.json`, v2 in
+  `config/opencode-cli.json` (von `setup.sh` nach `~/.config/opencode/cli.json`
+  installiert; die Keybinds sind 1:1 gemappt). `mouse: false` ist Absicht:
+  sobald eine App Mouse-Reporting einschaltet, behandelt das Terminal
+  Mausereignisse als App-Eingaben — Text markieren und kopieren geht dann nicht
+  mehr.
+- Pfeiltasten scrollen die Unterhaltung in Halbseiten-Schritten
+  (`messages_half_page_up: up` bzw. das v2-Äquivalent), `input_move_up`/
+  `input_move_down: none` verhindert, dass sie die Eingabe oder Prompt-Historie
+  verschieben; die Historie liegt auf `ctrl+up`/`ctrl+down`.
+- **Das Mausrad lässt sich in VS Code nicht umleiten.** Ohne Mouse-Reporting
+  übersetzt xterm.js das Rad in `up`/`down` (live gemessen: die Testsession bekam
+  `ESC[A`/`ESC[B`). Eine Keybinding auf `mousewheel up/down` ist **kein gültiges
+  Keybinding** — laut VS-Code-Referenz besteht die `key`-Liste aus Buchstaben,
+  Ziffern, Pfeilen, `pageup`/`pagedown`, `home`/`end`, `tab`/`enter`/`escape`/
+  `space`/`backspace`/`delete` und Nummernblock; `mousewheel` steht nicht darin,
+  wird also nicht dispatcht. Die probeweise eingefügte `.vscode/keybindings.json`
+  wurde wieder entfernt; der Versuch steht im Changelog.
 
 ## Google-Drive-Backup (Repo-Sicherung unabhängig von GitHub)
 
@@ -875,8 +586,8 @@ Die Git-Identität des neuen Accounts entsteht automatisch aus dem PAT
 
 **Nachweis, dass die Kette steht:** `./infra/scripts/verify-codespace.sh`
 (read-only; prüft im Codespace die ganze Kette, `--code` nur den Quellcode).
-Am 2026-12-24: **34 PASS, 0 FAIL, 2 SKIP** (im `--code`-Modus 20 PASS, 0 FAIL,
-16 SKIP). Zwei Boot-Fehler wurden am 2026-09-26 in einem frischen Codespace
+Am 2026-12-24: **32 PASS, 0 FAIL, 2 SKIP** (im `--code`-Modus 20 PASS, 0 FAIL,
+14 SKIP). Zwei Boot-Fehler wurden am 2026-09-26 in einem frischen Codespace
 gefunden und behoben: `opencode` war im interaktiven Terminal nicht im PATH
 (setzt `setup.sh` jetzt selbst) und der Unlock konnte bei fehlender Passphrase
 endlos auf eine Eingabe warten (jetzt non-interaktiv, `SECRETS_NO_PROMPT=1`).

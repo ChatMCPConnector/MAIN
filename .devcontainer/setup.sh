@@ -233,16 +233,6 @@ bash "$REPO_ROOT/infra/scripts/rclone-install.sh" >/dev/null 2>&1 \
   && echo "    rclone installiert ($(rclone version 2>/dev/null | head -1))." \
   || echo "    WARN: rclone-Install fehlgeschlagen, manuell: ./infra/scripts/rclone-install.sh"
 
-echo "==> [landscape] Freebuff-CLI installieren (kostenloser Coding-Agent)..."
-# Steht bewusst NACH dem Secrets-Schritt: der Login (~/.config/manicode/
-# credentials.json) kommt aus dem Bundle, damit freebuff in jedem Codespace
-# eingeloggt startet. Modell wie opencode — $HOME ist ephemer, das Skript baut
-# npm-Projekt ($HOME/.local/share/freebuff), Wrapper und das 136-MB-Binary
-# (~12-24 s) bei jedem neuen Codespace neu auf.
-bash "$REPO_ROOT/infra/scripts/freebuff-install.sh" \
-  && echo "    freebuff bereit: $(freebuff --version 2>/dev/null | tail -1)" \
-  || echo "    WARN: freebuff-Install fehlgeschlagen, manuell: ./infra/scripts/freebuff-install.sh"
-
 echo "==> [landscape] Gemini-CLI-Kontext prüfen (AGENTS.md)..."
 # Nutzerentscheidung 2026-09-27: im Repo gibt es nur AGENTS.md, keine
 # Client-Kopien mehr. Gemini CLI liest per Default NUR GEMINI.md (PR #24913

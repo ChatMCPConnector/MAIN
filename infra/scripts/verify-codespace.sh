@@ -203,38 +203,6 @@ else
   info "Quoten" "$(bash "$REPO_ROOT/infra/scripts/quota.sh" 2>/dev/null | grep -E 'Gemini|Claude' | tr -s ' ' | tr '\n' '|' | cut -c1-90)"
 fi
 
-echo "== 4b. freebuff =="
-# Das native Binary liegt ephemer in $HOME und wird vom npm-Launcher bei jedem
-# Update ungefragt ersetzt — die vier Byte-Patches (Mausrad, Pfeil-Scroll,
-# Wortgrenzen, Entf in /history) liegen darin. Ein Update loescht sie alle, und
-# der Nutzer merkt es an der Bedienung, nicht an einer Meldung. Deshalb patcht
-# der Wrapper bei jedem Start nach; dieser Check sagt, ob das gerade noetig
-# waere. `--check` schreibt nichts (kein Verify darf schreiben).
-check_layer chain "freebuff-Patches sitzen"    bash -c '
-  p="$REPO_ROOT/infra/scripts/freebuff_patch.py"
-  [ -f "$p" ] || { echo "FEHLT: $p"; exit 1; }
-  out="$(python3 "$p" --check 2>&1)" && { echo "$out" | tail -1; exit 0; }
-  printf "%s\n" "$out" | tail -3
-  # Der Patcher gibt seinen eigenen Handweis mit (ein Ort, nicht drei). Hier nur
-  # der Zusatz, der wirklich hier steht: ein Neuinstallieren behebt Struktur-Drift
-  # nicht — der Muster-Fix ist es, und wo er steht, sagt der Patcher.
-  echo "-> Struktur-Drift: Runbook im Docstring von infra/scripts/freebuff_patch.py" >&2
-  exit 1'
-check_layer chain "freebuff kein Update-Rest"  bash -c '
-  d="$HOME/.config/manicode"
-  now=$(date +%s); n=0
-  for p in "$d"/.freebuff-download-temp-* "$d"/.freebuff-*.tar.gz.part; do
-    [ -e "$p" ] || continue
-    # Dieselbe Schwelle wie freebuff_patch.py (STALE_AFTER_S=1800): ein
-    # LAUFENDER Download ist kein Rest und darf nicht rot werden. Ohne diese
-    # Bedingung war der Check direkt nach jedem Install 30 Minuten rot,
-    # obwohl der Patcher den Eintrag bewusst noch nicht anfasst.
-    [ $(( now - $(stat -c %Y "$p") )) -ge 1800 ] || continue
-    n=$((n+1))
-  done
-  [ "$n" = "0" ] && { echo "keine Download-Reste"; exit 0; }
-  echo "$n Reste aelter als 30 min (Start raeumt sie auf)"; exit 1'
-
 echo "== 6. Browser-Runtime =="
 check_layer chain "Firefox installiert"      bash -c '[ -x .runtime/firefox/firefox ] && .runtime/firefox/firefox --version 2>/dev/null | head -1'
 

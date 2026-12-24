@@ -5,7 +5,7 @@
 - Beim Codespace-Start läuft `.devcontainer/setup.sh` automatisch (`postCreateCommand`):
   Systempakete → opencode → uv → Shell-Aliase → Secret-Rechte → **Secrets-Auto-Unlock**
   (via `LANDSCAPE_PASSPHRASE` bzw. `config/passphrase`) → **Git-Auth** (via `LANDSCAPE_PAT`)
-  → Hooks → rclone → Freebuff → Gemini-Kontext → Browser-Runtime → MCP → Go/osv.
+  → Hooks → rclone → Gemini-Kontext → Browser-Runtime → MCP → Go/osv.
 - Erste Pflichtlektüre: `infrastructure.md` (Layout „was wozu", Betrieb, Proxies, Secrets-Modell, Soll-Zustand). Die **Historie** liegt ausgelagert in `infra/docs/changelog.md` (neueste zuerst) — nur lesen, wenn ein Task sie berührt. `README.md` ist nur die kurze öffentliche GitHub-Übersicht.
 - Repo ist shared für mehrere eigene Accounts. Alles Bleibende liegt unter `/workspaces/MAIN` und wird per `./infra/scripts/save.sh` gepusht. Einmal pro Account: PAT + Passphrase als Codespaces-Secrets hinterlegen, danach ist alles automatisch.
 - **Gilt für jeden Agenten, unabhängig vom Client:** Diese Datei ist die
@@ -29,21 +29,6 @@ Alltag:
 
 - `llm-proxies/antigravity-proxy/` — Go (Port 9878), `mise`-Tasks, Binary wird gebaut; wird nicht mehr genutzt/automatisch gestartet, Code bleibt im Repo.
 - `infra/scripts/` — Shell-Werkzeugkasten (`save.sh`, `secrets.sh`, `timeout.sh`, …).
-- `infra/scripts/freebuff_patch.py` — die **Byte-Patches** des freebuff-Binaries
-  (Mausrad-Scroll, `Entf` löscht eine Session in `/history`, Wortgrenzen,
-  halbe Scrollseite). Freebuffs Launcher ersetzt das native Binary bei jedem
-  Update ungefragt und löscht damit alle Patches; deshalb zieht der Wrapper sie
-  **bei jedem Start** nach (`--ensure`, Stamp-Vergleich: ~0,1 s im Normalfall).
-  **Kaputt? Das ist der eine Fall mit einer festen Reihenfolge:**
-  1. `python3 infra/scripts/freebuff_patch.py --check` — read-only, Exit 1 =
-     Drift; die Zeile nennt Patch **und** Grund.
-  2. Handweis + Runbook im Docstring der Datei (Abschnitt „Wenn ein Patch nicht
-     mehr passt"): erst den Byte-Kontext im Binary **belegen**, dann das Muster
-     namenunabhängig neu schreiben, `STAMP_FORMAT` hochzählen, Fixture in
-     `infra/tests/test_freebuff_patch.py` erweitern.
-  3. **Nicht** durch bloßes `freebuff-install.sh` „reparieren" — das meldet
-     dieselbe Drift erneut. Am Ende `make check` + `bash
-     ./infra/scripts/freebuff-install.sh` + einmal `freebuff` starten.
 - `.opencode/`, `.devcontainer/`, `config/` — Client-Config, Setup, Secrets.
 
 ## 2. Was als Infrastruktur-Änderung zählt

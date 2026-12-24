@@ -40,18 +40,15 @@ extend-exclude = [
   ".venv",
   "node_modules",
 ]
-# Default-Regelsatz E4/E7/E9/F: findet toten Code, bestraft aber
-# die bewusst dynamischen Strukturen in freebuff-pty.py nicht.
+# Default-Regelsatz E4/E7/E9/F: findet toten Code und unbenutzte Importe.
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]
 
 [tool.mypy]
 python_version = "3.14"
 files = ["infra/scripts"]
-# freebuff-pty.py ist ein PTY-Wrapper ueber Subprozesse und damit dynamischer
-# als der Vendor-Baum; mypy liefert dort Rauschen statt Befunde — deshalb
-# starten wir mit `warn` und schalten scharf, wenn die Liste kurz ist (PLAN
-# Stufe 3: erst Bestandsaufnahme).
+# Die verbliebenen Skripte nutzen nur die Python-Standardbibliothek;
+# ignore_missing_imports bleibt als Schutz fuer optionale Importe.
 ignore_missing_imports = true
 warn_unused_configs = true
 no_implicit_optional = true
@@ -68,14 +65,10 @@ branch = true
 [tool.coverage.report]
 # Hier KEIN Floor. Der Floor steckt in infra/coverage-floor.rc und gilt fuer
 # die Gesamtheit der eingeschlossenen Dateien (fail_under = 90 auf TOTAL).
-# Ausgeschlossen (`omit` in coverage-floor.rc, nicht hier): freebuff-pty.py
-# (PTY + Subprozesse, ueber eine Mock-Session nur teilweise sinnvoll testbar —
-# eine hohe Zahl waere Pseudosicherheit).
-#
-# Aufgenommen sind freebuff_patch.py, gate-claims-check.py und
-# port-drift-check.py — alle drei sind reine Text-/Zaehllogik und ehrlich
-# testbar. Der Floor ist damit eine Untergrenze fuer getestete Logik, nicht
-# eine Zahl, die man durch Weglassen von Dateien bekommt.
+# Aufgenommen sind gate-claims-check.py und port-drift-check.py — beide sind
+# reine Text-/Zaehllogik und ehrlich testbar. Der Floor ist damit eine
+# Untergrenze fuer getestete Logik, nicht eine Zahl, die man durch Weglassen
+# von Dateien bekommt.
 #
 # `fail_under = 0` hier, damit `make cov` (Bestandsaufnahme ueber ALLE
 # infra-Skripte) nie an der Floor-Datei scheitert.

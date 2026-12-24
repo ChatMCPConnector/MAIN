@@ -13,10 +13,8 @@
 # Tests und liegt bei 88 %, die Summe bleibt ueber 90 %.
 [run]
 source = infra/scripts
-# `source` akzeptiert keinen Dateipfad, deshalb wird gefiltert statt eingegrenzt.
-# Nur eine echte Ausnahme, mit Begruendung in pyproject.toml.
-omit =
-    infra/scripts/freebuff-pty.py
+# Alle infra-Python-Skripte sind reine Text-/Zaehllogik und werden vollstaendig
+# gemessen; es gibt keine Ausnahmen.
 branch = True
 
 [report]
