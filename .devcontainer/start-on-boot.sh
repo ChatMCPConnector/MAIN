@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # start-on-boot.sh: läuft bei JEDEM Codespace-Start (postStartCommand, auch Resume).
-# Leichtgewichtig: stellt sicher, dass der opencode-Server läuft und die
-# Watchdogs aktiv sind (opencode-server 4096 + proxy-/config-watchdog). Die
-# LLM-Proxies (glm2api, antigravity-proxy) bleiben Code im Repo und werden
-# nicht mehr automatisch gestartet.
+# Es werden keine Dienste/Daemons mehr automatisch gestartet: opencode v2 startet
+# seinen Managed Service bei Bedarf selbst, die LLM-Proxies und der Browser-Stack
+# bleiben manuell. Hier wird nur noch bei Bedarf das Secrets-Bundle entsperrt.
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# 0. Secrets entsperren, falls nötig (z.B. nach Container-Neustart)
+# Secrets entsperren, falls nötig (z.B. nach Container-Neustart)
 if [ -f "$REPO_ROOT/config/secrets.enc" ] && { [ -n "${LANDSCAPE_PASSPHRASE:-}" ] || [ -f "$REPO_ROOT/config/passphrase" ]; }; then
   if [ ! -f "$HOME/.config/landscape/tokenrouter.key" ]; then
     # SECRETS_NO_PROMPT + </dev/null: derselbe Boot-Hang wie in setup.sh — ohne
@@ -17,32 +16,6 @@ if [ -f "$REPO_ROOT/config/secrets.enc" ] && { [ -n "${LANDSCAPE_PASSPHRASE:-}" 
     # Key-Dateien mehr, der Editor startet auch ohne ihn.
     SECRETS_NO_PROMPT=1 bash "$REPO_ROOT/infra/scripts/secrets.sh" unlock </dev/null >/dev/null 2>&1 || true
   fi
-fi
-
-# 1. opencode-server (Port 4096)
-if curl -sf -m 2 http://127.0.0.1:4096/ >/dev/null 2>&1; then
-  echo "[boot] opencode-server läuft bereits."
-else
-  if [ -x "$REPO_ROOT/infra/scripts/opencode-server.sh" ]; then
-    bash "$REPO_ROOT/infra/scripts/opencode-server.sh" start >/dev/null 2>&1 \
-      && echo "[boot] opencode-server gestartet." \
-      || echo "[boot] WARN: opencode-server Start fehlgeschlagen."
-  fi
-fi
-
-# 2. Proxy-Watchdog immer (re-)starten: hält opencode-server und config-watchdog am Leben
-mkdir -p /tmp/opencode
-if ! { [ -f /tmp/opencode/proxy-watchdog.lock ] && kill -0 "$(cat /tmp/opencode/proxy-watchdog.lock 2>/dev/null)" 2>/dev/null; }; then
-  setsid nohup bash "$REPO_ROOT/.devcontainer/proxy-watchdog.sh" </dev/null >> /tmp/opencode/watchdog.log 2>&1 &
-  disown $! 2>/dev/null || true
-  echo "[boot] Proxy-Watchdog gestartet (30s-Intervall für Server + config-watchdog)."
-fi
-
-# 3. Config-Watchdog: restartet opencode-server automatisch bei opencode.json-Änderung
-if ! { [ -f /tmp/opencode/config-watchdog.lock ] && kill -0 "$(cat /tmp/opencode/config-watchdog.lock 2>/dev/null)" 2>/dev/null; }; then
-  setsid nohup bash "$REPO_ROOT/infra/scripts/config-watchdog.sh" </dev/null >>/tmp/opencode/config-watchdog.log 2>&1 &
-  disown $! 2>/dev/null || true
-  echo "[boot] Config-Watchdog gestartet (inotify auf opencode.json)."
 fi
 
 # Kein autosave-daemon (siehe setup.sh, Nutzerentscheidung 2026-09-27).

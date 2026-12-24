@@ -8,8 +8,8 @@
 #   ./infra/scripts/verify-codespace.sh --live     # + echte Provider-Calls (langsam),
 #                                                   #   inkl. voller glm2api-Smoke-Test
 #
-# Drei Modi, weil ~80 % der Checks *laufende Dinge* pruefen (Port 8001, Daemon,
-# Bundle). Auf einem CI-Runner waere das ~20x FAIL, ohne dass etwas defekt ist
+# Drei Modi, weil ~80 % der Checks *laufende Dinge* pruefen (Secrets-Bundle,
+# Drive, Laufzeit-Checks). Auf einem CI-Runner waere das ~20x FAIL, ohne dass etwas defekt ist
 # (PLAN Stufe 1). Jeder Check traegt daher eine Ebene: code | chain | live. Passt
 # die Ebene nicht zum Modus, wird der Check uebersprungen (SKIP), nicht rot.
 #
@@ -143,14 +143,6 @@ info "LANDSCAPE_PASSPHRASE" "$([ -n "${LANDSCAPE_PASSPHRASE:-}" ] && echo "geset
 echo "== 3. opencode =="
 check_layer chain "opencode installiert"     bash -c 'command -v opencode >/dev/null || [ -x "$HOME/.opencode/bin/opencode" ]'
 check_layer code  "Versions-Pin konsistent"  bash "$REPO_ROOT/infra/scripts/opencode-version.sh" check
-check_layer chain "opencode-Server antwortet" bash -c '
-  v="$(opencode --version 2>/dev/null || $HOME/.opencode/bin/opencode-bin --version 2>/dev/null || true)"
-  m="$(printf "%s\n" "$v" | sed -nE "s/.*v?([0-9]+)\.[0-9]+\..*/\1/p")"
-  if [ -n "$m" ] && [ "$m" -ge 2 ]; then
-    echo "v2 aktiv (Managed Service, Port 4096 entfaellt)"
-  else
-    curl -fsS -m 10 -o /dev/null http://127.0.0.1:4096/ && echo "HTTP 200 auf 4096"
-  fi'
 check_layer code  "MCP registriert"          bash -c 'grep -q "\"opencode-sessions\"" .opencode/opencode.json && echo "opencode-sessions in .opencode/opencode.json"'
 check_layer chain "opencode v2 CLI-Config"    bash -c 'test -f "$HOME/.config/opencode/cli.json" && jq -e ".mouse == false and .keybinds[\"session.half.page.up\"] == \"up,ctrl+alt+u\"" "$HOME/.config/opencode/cli.json" >/dev/null && echo "cli.json aktiv (mouse=false, Keybinds intakt)"'
 info "opencode" "$(opencode --version 2>/dev/null || echo '?')"
@@ -273,13 +265,6 @@ check_layer chain "freebuff kein Update-Rest"  bash -c '
   done
   [ "$n" = "0" ] && { echo "keine Download-Reste"; exit 0; }
   echo "$n Reste aelter als 30 min (Start raeumt sie auf)"; exit 1'
-
-echo "== 5. Daemons =="
-# Kein autosave-daemon-Check mehr (Nutzerentscheidung 2026-09-27)
-# Klammer-Muster gegen den Selbsttreffer: `pgrep -f "config-watchdog.sh"`
-# matcht auch die eigene bash -c-Zeile und waere damit immer gruen.
-check_layer chain "config-watchdog"          bash -c 'pgrep -f "[c]onfig-watchdog.sh" >/dev/null && echo "laeuft"'
-check_layer chain "proxy-watchdog"           bash -c 'pgrep -f "[p]roxy-watchdog.sh" >/dev/null && echo "laeuft"'
 
 echo "== 6. Browser-Runtime =="
 check_layer chain "Firefox installiert"      bash -c '[ -x .runtime/firefox/firefox ] && .runtime/firefox/firefox --version 2>/dev/null | head -1'

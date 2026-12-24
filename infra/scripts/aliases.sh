@@ -17,59 +17,10 @@ alias csecret='bash /workspaces/MAIN/infra/scripts/codespace-secret.sh'
 # pushte unabhaengig vom Arbeitsgang. Gesichert wird jetzt ausdruecklich per
 # ./infra/scripts/save.sh am Ende eines Arbeitsgangs (Commit + Push + Drive-Backup).
 
-# opencode Server-Client-Wrapper: liegt nach setup.sh unter
-# ~/.opencode/bin/opencode (Quelle: infra/scripts/opencode-wrapper.sh) und wird
-# über den PATH oben verwendet. Keine Shell-Funktion mehr — zwei Kopien der
-# Attach-Logik konnten auseinanderlaufen.
-
-opencode-server() {
-  /workspaces/MAIN/infra/scripts/opencode-server.sh "$@"
-}
-
-# Config-Watchdog: status / start / stop / log
-config-watchdog() {
-  local lock=/tmp/opencode/config-watchdog.lock
-  case "${1:-status}" in
-    status)
-      if [ -f "$lock" ] && kill -0 "$(cat "$lock" 2>/dev/null)" 2>/dev/null; then
-        echo "config-watchdog läuft (PID $(cat "$lock"))"
-      else
-        echo "config-watchdog ist NICHT aktiv"
-      fi
-      ;;
-    start)
-      if [ -f "$lock" ] && kill -0 "$(cat "$lock" 2>/dev/null)" 2>/dev/null; then
-        echo "läuft bereits (PID $(cat "$lock"))"
-      else
-        setsid nohup bash /workspaces/MAIN/infra/scripts/config-watchdog.sh </dev/null >>/tmp/opencode/config-watchdog.log 2>&1 &
-        disown $! 2>/dev/null || true
-        sleep 0.3
-        echo "gestartet (PID $(cat "$lock" 2>/dev/null || echo '?'))"
-      fi
-      ;;
-    stop)
-      if [ -f "$lock" ] && kill -0 "$(cat "$lock" 2>/dev/null)" 2>/dev/null; then
-        kill "$(cat "$lock")" && echo "gestoppt" || echo "kill fehlgeschlagen"
-      else
-        echo "läuft nicht"
-      fi
-      ;;
-    log)
-      tail -30 /tmp/opencode/config-watchdog.log 2>/dev/null || echo "kein Log"
-      ;;
-    pause)
-      touch /tmp/opencode/config-watchdog.pause
-      echo "config-watchdog pausiert (/tmp/opencode/config-watchdog.pause gesetzt)"
-      ;;
-    resume)
-      rm -f /tmp/opencode/config-watchdog.pause
-      echo "config-watchdog fortgesetzt (/tmp/opencode/config-watchdog.pause entfernt)"
-      ;;
-    *)
-      echo "Usage: config-watchdog {status|start|stop|pause|resume|log}"
-      ;;
-  esac
-}
+# opencode Wrapper: liegt nach setup.sh unter ~/.opencode/bin/opencode
+# (Quelle: infra/scripts/opencode-wrapper.sh) und wird über den PATH oben
+# verwendet. Keine Shell-Funktion mehr — zwei Kopien der Logik konnten
+# auseinanderlaufen.
 
 # Praktisch beim Umzug: zeigt was NICHT im Git ist und damit verloren ginge
 landscape-diff() {

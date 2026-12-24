@@ -9,10 +9,6 @@
   "remote.autoForwardPortsSource": "process",
   "remote.restoreForwardedPorts": false,
   "remote.portsAttributes": {
-    "4096": {
-      "label": "opencode-Server",
-      "onAutoForward": "silent"
-    },
     "6082": {
       "label": "noVNC (Browser)",
       "onAutoForward": "notify"

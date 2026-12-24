@@ -40,7 +40,6 @@ def test_ports_sh_liefert_labels():
     labels = pdc.labelled_ports()
     assert labels, "ports.sh muss Labels liefern"
     assert 8001 in labels and "glm2api" in labels[8001]
-    assert 4096 in labels and "opencode" in labels[4096]
     assert 9878 in labels and "antigravity" in labels[9878]
 
 
@@ -154,14 +153,16 @@ def test_echter_repo_zustand_ist_ju_st_gruen():
     assert pdc.main([]) == 0
 
 
-def test_echte_ports_sind_die_drei_bekannten():
-    """Gegenueber A7/§9.8: die drei Dienste des Codespaces.
+def test_echte_ports_sind_die_zwei_bekannten_proxies():
+    """Gegenueber A7/§9.8: die zwei manuell startbaren Proxy-Ports.
 
-    Faellt einer weg, laeuft der Dienst ohne Label — oder der Check hat einen
-    echten Port verloren (der Bug, den die erste Fassung hatte).
+    `opencode` v2 hat keinen festen Port (Managed Service), der fruehere
+    4096-Server ist entfernt. Faellt einer der beiden anderen weg, laeuft der
+    Dienst ohne Label — oder der Check hat einen echten Port verloren (der Bug,
+    den die erste Fassung hatte).
     """
     bound = set(pdc.bound_ports())
-    assert {4096, 8001, 9878} <= bound
+    assert {8001, 9878} <= bound
 
 
 # --- Negativtest als Prozess: der Weg, den Hook und CI fahren ----------------

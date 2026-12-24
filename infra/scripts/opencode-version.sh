@@ -230,11 +230,7 @@ cmd_update() {
     return 1
   fi
 
-  if [ -n "$major" ] && [ "$major" -ge 2 ]; then
-    echo "Fertig. OpenCode v2 (Managed Service): neue Sessions/TUIs nutzen $target, laufende behalten die alte Version."
-  else
-    echo "Fertig. Hinweis: v1-Server nutzt noch die alte Version — neu starten: ./infra/scripts/opencode-server.sh restart"
-  fi
+  echo "Fertig. OpenCode $target (Managed Service): neue Sessions/TUIs nutzen $target, laufende behalten die alte Version."
 }
 
 cmd_install() {

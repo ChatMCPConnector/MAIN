@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """port-drift-check.py — Ports gegen ihre einzige Quelle halten.
 
-Warum überhaupt: die Ports 8001/9878/4096 stehen in `ports.sh`, in
+Warum überhaupt: die Ports 8001/9878 stehen in `ports.sh`, in
 `.devcontainer/devcontainer.json`, in `infrastructure.md` und in den
 Start-Skripten. Das ist keine Dokumentationsfrage, sondern ein Check-Problem
 (PLAN §11) — Umschreiben der Doku hält nichts dauerhaft, ein Gate schon.
@@ -42,12 +42,12 @@ DEVCONTAINER = REPO / ".devcontainer" / "devcontainer.json"
 # Maintenance-Seiten (gdrive, quota) binden nichts, und ihre Ports sind
 # Upstream-Dienste, keine Dienste dieses Codespaces.
 #
-# `verify-codespace.sh` und `proxy-watchdog.sh` fehlen absichtlich: sie
-# *benutzen* Ports in curl-URLs, um sie zu prüfen. Würde man sie mitlesen,
-# wäre das dieselbe Erkenntnis in zwei Dateien statt einer.
+# `verify-codespace.sh` fehlt absichtlich: es *benutzt* Ports in curl-URLs,
+# um sie zu prüfen. Würde man es mitlesen, wäre das dieselbe Erkenntnis in
+# zwei Dateien statt einer. (opencode v2 hat keinen festen Port; der frühere
+# 4096-Server ist entfernt.)
 BINDING_SCRIPTS = [
     "infra/scripts/glm2api.sh",
-    "infra/scripts/opencode-server.sh",
     "llm-proxies/antigravity-proxy/scripts/start.sh",
 ]
 

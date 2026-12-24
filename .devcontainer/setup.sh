@@ -33,7 +33,7 @@ sudo apt-get update -qq > /dev/null || echo "    WARN: apt-get update fehlgeschl
 # das Fehlen.)
 apt_install curl wget git jq unzip zip nano vim htop tree sqlite3 build-essential \
   python3 python3-pip python3-venv python-is-python3 ca-certificates gnupg || true
-apt_install nodejs npm xvfb x11vnc novnc websockify inotify-tools \
+apt_install nodejs npm xvfb x11vnc novnc websockify \
   shellcheck || true
 # GUI-/Audio-Abhaengigkeiten: t64-Namen zuerst, sonst die klassischen Namen.
 apt_install libgtk-3-0t64 libdbus-glib-1-2 libxt6t64 libasound2t64 \
@@ -329,36 +329,9 @@ bash "$REPO_ROOT/infra/scripts/osv-install.sh" >/dev/null 2>&1 \
   && echo "    osv-scanner bereit (make deps-audit)." \
   || echo "    WARN: osv-scanner nicht installiert — manuell: sudo ./infra/scripts/osv-install.sh"
 
-echo "==> [landscape] Zentralen opencode-Server starten..."
-if ss -tln | grep -q ":4096 "; then
-  echo "    Port 4096 belegt — opencode-server läuft bereits."
-else
-  if [ -x "$REPO_ROOT/infra/scripts/opencode-server.sh" ]; then
-    bash "$REPO_ROOT/infra/scripts/opencode-server.sh" start \
-      && echo "    opencode-server läuft." \
-      || echo "    WARN: opencode-server Start fehlgeschlagen."
-  fi
-fi
-
-echo "==> [landscape] Proxy-Watchdog starten (hält opencode-server und config-watchdog am Leben)..."
-# Watchdog auch beim Codespace-Bau/Rebuild starten (postStartCommand macht es bei
-# jedem Start zusätzlich). setsid, damit devcontainer-cli ihn nicht mitkillt.
-mkdir -p /tmp/opencode
-if ! { [ -f /tmp/opencode/proxy-watchdog.lock ] && kill -0 "$(cat /tmp/opencode/proxy-watchdog.lock 2>/dev/null)" 2>/dev/null; }; then
-  setsid bash "$REPO_ROOT/.devcontainer/proxy-watchdog.sh" </dev/null >/dev/null 2>&1 &
-  echo "    Proxy-Watchdog gestartet (30s-Intervall)."
-else
-  echo "    Watchdog läuft bereits."
-fi
-
-echo "==> [landscape] Config-Watchdog starten (restartet opencode-server bei Config-Änderung)..."
-if ! { [ -f /tmp/opencode/config-watchdog.lock ] && kill -0 "$(cat /tmp/opencode/config-watchdog.lock 2>/dev/null)" 2>/dev/null; }; then
-  setsid nohup bash "$REPO_ROOT/infra/scripts/config-watchdog.sh" </dev/null >>/tmp/opencode/config-watchdog.log 2>&1 &
-  disown $! 2>/dev/null || true
-  echo "    Config-Watchdog gestartet (inotify auf opencode.json)."
-else
-  echo "    Config-Watchdog läuft bereits."
-fi
+# Kein zentraler opencode-Server (Port 4096) und keine Watchdogs mehr: opencode
+# v2 nutzt seinen internen Managed Service (kein fester Port); ein 4096-Server
+# existiert nur noch in der v1-Historie und wird nicht mehr gestartet.
 
 # KEIN autosave-daemon (Nutzerentscheidung 2026-09-27). Grund: er committete
 # Halb-Zustaende laufender Agent-Arbeit und mutierte per `git add -A` den Index,

@@ -9,12 +9,8 @@
   "containerEnv": {
     "TZ": "Europe/Berlin"
   },
-  "forwardPorts": [4096, 6082],
+  "forwardPorts": [6082],
   "portsAttributes": {
-    "4096": {
-      "label": "opencode-Server",
-      "onAutoForward": "silent"
-    },
     "6082": {
       "label": "noVNC (Browser)",
       "onAutoForward": "notify"

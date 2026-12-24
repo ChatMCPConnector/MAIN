@@ -230,10 +230,9 @@ start_server() {
   stop_log_guard
   rotate_output_log
 
-  # Rennbedingung mit dem proxy-watchdog: der startet sofort neu, sobald
-  # /health nicht antwortet. Ohne diese adoption starten `restart` und der
-  # watchdog beide, und am ende steht einprozess, der nicht gestoppt
-  # werden kann (live 2026-09-26 nach dem setsid-fix beobachtet).
+  # Idempotent: falls /health trotzdem schon antwortet, laufenden Prozess
+  # adoptieren statt einen zweiten zu starten.
+
   if health_ok; then
     local running
     running="$(managed_pids | head -1)"

@@ -6,7 +6,7 @@
 #
 # Ehrliche Abgrenzung — was dieser Workflow **nicht** ersetzt:
 #   * `verify-codespace.sh` im Codespace bleibt die Aussage über die LAUFENDE
-#     Kette (Port 4096, Daemons, Secrets-Bundle, Drive).
+#     Kette (Secrets-Bundle, Laufzeit, Drive).
 #     Ein Runner hat davon nichts — dort wären ~20 Checks FAIL, ohne dass
 #     etwas defekt ist.
 #   * Deshalb fährt der `repo`-Job `verify-codespace.sh --code`: nur der
