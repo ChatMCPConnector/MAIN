@@ -9,7 +9,7 @@ im Repo.
 | Pfad | Zweck |
 |---|---|
 | `.devcontainer/` | Dev-Container-Definition + Setup-Skript |
-| `.opencode/` | opencode-Config: opencode.json (Provider/MCP), tui.json (v1), plugins/, INSTRUCTIONS.md |
+| `.opencode/` | opencode-Config: opencode.json (Provider/MCP), plugins/, INSTRUCTIONS.md |
 | `config/` | verschlüsseltes Secrets-Bundle + Manifest; `opencode-cli.json` (v2-TUI) |
 | `infra/` | Werkzeugkasten: `scripts/`, `mcp/` (opencode-sessions MCP), `docs/` (Changelog, RESTORE) |
 | `llm-proxies/` | LLM-Proxy: **antigravity-proxy** (CloudCode OAuth; Code bleibt im Repo, kein Autostart) |

@@ -53,7 +53,8 @@ if grep -qE '^(Makefile|\.githooks/pre-commit)$' <<< "$changed"; then
   echo "[pre-commit] Einstiegspunkt geaendert -> Kopplung Makefile <-> Hook..."
   cd "$ROOT" || exit 0
   mmiss=""
-  for tool in "ruff check" "mypy" "vet ./..." "gofmt -l" "node --check"; do
+  for tool in "ruff check" "mypy" "vet ./..." "gofmt -l" "node --check" \
+              "port-drift-check.py" "gate-claims-check.py" "shellcheck-check.sh"; do
     grep -qF "$tool" Makefile            || mmiss="$mmiss make:[$tool]"
     grep -qF "$tool" .githooks/pre-commit || mmiss="$mmiss hook:[$tool]"
   done

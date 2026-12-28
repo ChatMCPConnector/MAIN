@@ -1,9 +1,11 @@
 > **Vendored in `MAIN/llm-proxies/antigravity-proxy/` (upstream `dvcrn/antigravity-proxy`).**
-> This is the upstream agent file, kept for the Go proxy's architecture. Two things are
+> This is the upstream agent file, kept for the Go proxy's architecture. These things are
 > **MAIN-specific and differ from upstream**, do not "fix" them back:
-> it binds on port **9878** (started by `MAIN/llm-proxies/antigravity-proxy/scripts/start.sh`),
+> it binds on port **9878** (started manually via `MAIN/llm-proxies/antigravity-proxy/scripts/start.sh`),
 > not upstream's 9877, and it binds **loopback only** (`HOST`, see `infrastructure.md`).
-> Build/format/test via the `mise.toml` tasks below; MAIN does not run them automatically.
+> `mise` is **not installed** in MAIN and the proxy is **not autostarted**; use the direct Go
+> commands (`go vet ./...`, `gofmt -l .` / `gofmt -w .`, `go test ./...`) instead of the
+> `mise.toml` tasks below.
 
 ## Required Steps
 

@@ -28,7 +28,7 @@ gilt für **jede** opencode-Session, unabhängig von Agent **und** Modell.
   Auftrag genannten Ziel. Niemals `example.com`, `raw.githubusercontent.com`
   oder andere Beispiel-URLs.
 - **Code-Ausführung & Tests ausschließlich über `bash`**
-  (z. B. `python3 -m pytest tests -q`).
+  (z. B. `uv run pytest -q`).
 - **Kein Aufgaben-Abandon:** Wenn ein Tool nicht existiert, ein Call verworfen
   wurde oder ein Pfad falsch war, korrigiere und mach weiter.
 

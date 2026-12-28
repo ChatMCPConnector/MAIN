@@ -27,7 +27,7 @@
 `infrastructure.md` ist die volle Akte — die brauchst du selten ganz. Für den
 Alltag:
 
-- `llm-proxies/antigravity-proxy/` — Go (Port 9878), `mise`-Tasks, Binary wird gebaut; wird nicht mehr genutzt/automatisch gestartet, Code bleibt im Repo.
+- `llm-proxies/antigravity-proxy/` — Go (Port 9878), vendored; direkte `go`-Befehle (`mise` ist nicht installiert), Binary wird gebaut; wird nicht mehr genutzt/automatisch gestartet, Code bleibt im Repo.
 - `infra/scripts/` — Shell-Werkzeugkasten (`save.sh`, `secrets.sh`, `timeout.sh`, …).
 - `.opencode/`, `.devcontainer/`, `config/` — Client-Config, Setup, Secrets.
 
@@ -79,7 +79,7 @@ Normale Code-, Doku- und Config-Edits sind keine Infrastruktur-Änderung: keine 
 | `make check-fast` | nur Lint/Syntax, ohne Tests (= Hook-Niveau) |
 | `make verify` | `verify-codespace.sh` (read-only, prüft die **laufende** Kette) |
 | `make verify-code` | nur der Quellcode-Teil — braucht keine Dienste, kein Bundle, kein Netz |
-| `make ci` | `check` + `verify-code` + `deps`: exakt das, was GitHub Actions fährt |
+| `make ci` | `check` + `verify-code` + `deps` + `cov-floor`: exakt das, was GitHub Actions fährt |
 | `make check-all` | `check` + `verify` |
 | `make help` | alle Targets |
 
@@ -93,6 +93,7 @@ Nur ein Teil:
 | Shell (tiefer) | `make shellcheck` — nur **neue** Befunde sind rot, der Bestand ist in `infra/scripts/shellcheck-baseline.txt` eingefroren. Baseline bewusst erneuern: `make shellcheck-baseline` |
 | infra-Python | `make lint-py-infra` / `make mypy-infra` / `make test-infra` / `make cov-floor` |
 | Gate-Kommentare | `make claims` — Aussagen über die Gate-Config (Coverage-Floor-Scope) gegen `infra/coverage-floor.rc`. Der Floor ist **global**, nicht pro Datei |
+| Port-Labels | `make port-drift` — `ports.sh` deckt gebundene + weitergeleitete Ports ab (wie Hook/CI) |
 | Dependencies | `make deps` = Lockfile-Drift (hart, alle drei Ökosysteme) · `make deps-audit` = CVE-**Report**, endet immer mit 0 |
 
 
@@ -114,14 +115,18 @@ fehl, bricht der Commit ab:
 | gestagte Dateien | läuft |
 |---|---|
 | `infra/scripts/**.py`, `infra/tests/**.py`, `pyproject.toml`/`uv.lock` | `ruff check .` + `mypy` |
+| `Makefile`, `.githooks/pre-commit` | Kopplung Makefile ↔ Hook |
 | `llm-proxies/antigravity-proxy/**` (`.go`, `go.mod`/`go.sum`) | `go vet ./...` + `gofmt -l` |
+| `infra/scripts/ports.*`/`port-drift-check.*`, `.devcontainer/**`, `llm-proxies/antigravity-proxy/**` | `port-drift-check.py` |
 | `infra/**.js` | `node --check` |
+| `**.sh` | `shellcheck` gegen Baseline |
+| `Makefile`, `pyproject.toml`, `infra/coverage-floor.rc`, `.github/workflows/checks.yml`, `infra/scripts/gate-claims-check.py` | `gate-claims-check.py` |
 
 Aktiviert `setup.sh` per `core.hooksPath=.githooks`. Der Hook fasst den Index
 **nicht** an (kein `git add`, kein `--fix`/`--write`) und läuft nur, wenn die
-Sprache betroffen ist — Doku-/Infra-Commits kostet er nichts. Die Tabellen-
-Befehle oben bleiben der **volle** Check (Tests laufen dort mit, der Hook
-lintet nur). Notausstieg: `git commit --no-verify`.
+jeweiligen Dateien betroffen sind — reine Doku-/Markdown-Commits kostet er
+nichts. Die Tabellen-Befehle oben bleiben der **volle** Check (Tests laufen dort
+mit, der Hook lintet nur). Notausstieg: `git commit --no-verify`.
 
 ## 7. Anti-Drift (kein neues Rad)
 

@@ -196,9 +196,13 @@ fi
 
 # Die Quoten-Anzeige macht echte Upstream-Calls. Im --code-Modus gibt es
 # dafür weder Proxy noch Quota — dort bleibt sie leer, statt einen Network-
-# Call zu machen, der an der Zielplattform statt am Code scheitert.
+# Call zu machen, der an der Zielplattform statt am Code scheitert. Auch ohne
+# laufenden antigravity-proxy (kein Autostart mehr) wird nicht abgefragt:
+# Quota ist ein manuelles Werkzeug und braucht ein aktives Google-Abo.
 if [ "$MODE" = "code" ]; then
   info "Quoten" "uebersprungen (--code: kein Netzwerk)"
+elif ! ss -tln 2>/dev/null | grep -q ':9878 '; then
+  info "Quoten" "uebersprungen (antigravity-proxy nicht gestartet; manuell: quota)"
 else
   info "Quoten" "$(bash "$REPO_ROOT/infra/scripts/quota.sh" 2>/dev/null | grep -E 'Gemini|Claude' | tr -s ' ' | tr '\n' '|' | cut -c1-90)"
 fi
@@ -287,12 +291,13 @@ check_layer code  "Makefile deckt Hook ab" bash -c '
   [ -f "$hook" ] || { echo "Hook fehlt"; exit 1; }
   [ -f "$mk" ]   || { echo "Makefile fehlt — AGENTS.md §6 verweist darauf"; exit 1; }
   miss=""
-  for tool in "ruff check" "mypy" "vet ./..." "gofmt -l" "node --check"; do
+  for tool in "ruff check" "mypy" "vet ./..." "gofmt -l" "node --check" \
+              "port-drift-check.py" "gate-claims-check.py" "shellcheck-check.sh"; do
     grep -qF "$tool" "$hook" || miss="$miss hook:[$tool]"
     grep -qF "$tool" "$mk"   || miss="$miss make:[$tool]"
   done
   [ -z "$miss" ] || { echo "Makefile und Hook nennen verschiedene Kommandos -> $miss"; exit 1; }
-  echo "5 Kommandos in beiden (ruff, mypy, go vet, gofmt, node --check)"'
+  echo "8 Kommandos in beiden (ruff, mypy, go vet, gofmt, node --check, port-drift, gate-claims, shellcheck)"'
 check_layer code  "AGENTS.md-Befehle existieren" bash -c '
   # AGENTS.md §6 listet 26 `make`-Befehle, die es als Einstiegspunkt gibt. Das ist
   # eine Dublette des Makefiles — fuer Makefile <-> Hook gibt es den Check

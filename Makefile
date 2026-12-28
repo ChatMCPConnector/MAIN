@@ -31,7 +31,7 @@ OSV_DEST ?=
 
 .PHONY: help check check-fast verify verify-code check-all ci \
         lint-go test-go lint-js syntax-sh \
-        lint-py-infra mypy-infra test-infra cov cov-floor claims shellcheck shellcheck-baseline \
+        lint-py-infra mypy-infra test-infra cov cov-floor claims port-drift shellcheck shellcheck-baseline \
         deps deps-audit osv-install
 
 ## help: alle Targets mit Kurzbeschreibung
@@ -43,7 +43,7 @@ check: check-fast test-go test-infra
 	@echo "make check: alles gruen."
 
 ## check-fast: nur Lint/Syntax, ohne Tests — das ist das Hook-Niveau
-check-fast: lint-py-infra mypy-infra lint-go lint-js syntax-sh claims shellcheck
+check-fast: lint-py-infra mypy-infra lint-go lint-js syntax-sh claims port-drift shellcheck
 
 ## verify: verify-codespace.sh (read-only, prueft die LAUFENDE Kette)
 verify:
@@ -61,8 +61,9 @@ check-all: check verify
 ## ci: exakt das, was .github/workflows/checks.yml fahren soll. Ohne Dienste,
 # ohne Secrets, ohne Netz — ein Runner kann das. Wenn das hier gruen ist und der
 # Workflow rot, ist einer von beiden kaputt (das ist der Zweck: zwei Wege, eine
-# Wahrheit).
-ci: check verify-code deps
+# Wahrheit). cov-floor ist der Coverage-Gate-Job aus CI (nicht in `check`, weil
+# `test-infra` ohne Floor laeuft).
+ci: check verify-code deps cov-floor
 
 
 ## deps: Lockfile-Drift ueber alle drei Oekosysteme (hart, kein Netz noetig).
@@ -137,6 +138,10 @@ syntax-sh:
 # Reine Textpruefung, ohne Netz, ohne Toolchain.
 claims:
 	cd $(ROOT) && $(TIMEOUT) run 60 ./infra/scripts/gate-claims-check.py
+
+## port-drift: ports.sh deckt gebundene + weitergeleitete Ports ab (wie Hook/CI)
+port-drift:
+	cd $(ROOT) && $(TIMEOUT) run 60 ./infra/scripts/port-drift-check.py
 
 ## shellcheck: Shellcheck gegen die eingefrorene Baseline — nur NEUE Befunde
 # sind rot. `bash -n` faengt Syntax, shellcheck faengt die echten Shell-Fehler

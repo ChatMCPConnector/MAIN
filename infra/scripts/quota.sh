@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# quota.sh: Fragt die aktuellen Antigravity-Kontingente & Restlimits live bei Google ab (5h-Sprint & Wochen-Limit).
+# quota.sh: Manuelles Werkzeug — fragt die Antigravity-Kontingente & Restlimits
+# live bei Google ab (5h-Sprint & Wochen-Limit). Braucht
+# ~/.config/antigravity-oauth-proxy/oauth_creds.json (aus dem Secrets-Bundle)
+# und ein aktives Google-Abo; Antworten haengen vom Account-Status ab.
 set -euo pipefail
 
 CREDS_FILE="$HOME/.config/antigravity-oauth-proxy/oauth_creds.json"
@@ -15,7 +18,7 @@ UA="antigravity/cli/1.1.13 (aidev_client; os_type=linux; arch=amd64; cl=96436125
 # Primär: retrieveUserQuotaSummary (liefert 5h-Sprint UND Wochen-Limit getrennt)
 # `-H @-`: Header kommen von stdin, nicht aus dem argv — sonst steht der
 # Google-Token im `ps aux` jedes Codespaces (siehe auth.sh:gh_user_json).
-RESPONSE="$(curl -s -X POST https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary \
+RESPONSE="$(curl -s --max-time 20 -X POST https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary \
   -d '{"project": "aicode-consumers"}' -H @- 2>/dev/null <<EOF || true
 Authorization: Bearer $TOKEN
 Content-Type: application/json
@@ -25,7 +28,7 @@ EOF
 
 # Fallback auf fetchAvailableModels falls retrieveUserQuotaSummary nicht antwortet
 if ! echo "$RESPONSE" | jq -e '.groups' >/dev/null 2>&1; then
-  RESPONSE="$(curl -s -X POST https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels \
+  RESPONSE="$(curl -s --max-time 20 -X POST https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels \
     -d '{"project": "aicode-consumers"}' -H @- 2>/dev/null <<EOF || true
 Authorization: Bearer $TOKEN
 Content-Type: application/json
@@ -41,7 +44,7 @@ if ! echo "$RESPONSE" | jq -e '(.groups // .models)' >/dev/null 2>&1; then
 fi
 
 python3 -c '
-import json, sys, os, sqlite3
+import json, sys
 from datetime import datetime, timezone
 
 data = json.load(sys.stdin)
@@ -136,32 +139,6 @@ else:
                 print(f"{indent} {name:<8} | {disp:<29} | {bg_msg:<29}")
 
 print(indent + "=" * line_w)
-
-# Lokalen Opencode-Tokenverbrauch ermitteln
-db_path = os.path.expanduser("~/.local/share/opencode/opencode.db")
-if os.path.exists(db_path):
-    try:
-        conn = sqlite3.connect(db_path)
-        c = conn.cursor()
-        c.execute("SELECT data FROM message")
-        c_tokens = 0
-        g_tokens = 0
-        for (m_data,) in c.fetchall():
-            if not m_data: continue
-            d = json.loads(m_data)
-            mid = (d.get("modelID") or "").lower()
-            t = d.get("tokens", {})
-            tin = t.get("input", 0)
-            tout = t.get("output", 0)
-            if "claude" in mid or "opus" in mid or "sonnet" in mid or "gpt-oss" in mid:
-                c_tokens += tin + tout
-            elif "gemini" in mid:
-                g_tokens += tin + tout
-        c_str = f"{c_tokens/1_000_000:.2f}M" if c_tokens >= 100_000 else f"{c_tokens:,}"
-        g_str = f"{g_tokens/1_000_000:.2f}M" if g_tokens >= 100_000 else f"{g_tokens:,}"
-        print(f"{indent} Lokaler Opencode-Verbrauch: Claude {c_str} Tokens | Gemini {g_str} Tokens")
-    except Exception:
-        pass
 
 print("\n" * 6, end="")
 ' <<< "$RESPONSE"

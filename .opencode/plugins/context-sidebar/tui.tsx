@@ -1,9 +1,9 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { Show } from "solid-js"
 
-// Antigravity ist als opencode-Provider entfernt; der Ordner
-// llm-proxies/antigravity-proxy bleibt bestehen, wird aber nicht mehr genutzt.
-// Hier nur noch der Context-Bereich.
+// Eigener Sidebar-Block: Context-Auslastung und Kosten der aktuellen Session.
+// Der eingebaute `opencode.sidebar.context` ist in config/opencode-cli.json
+// bewusst deaktiviert; dieser Block ersetzt ihn.
 export default Plugin.define({
   id: "context.sidebar",
   setup(context) {

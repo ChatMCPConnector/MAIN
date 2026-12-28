@@ -49,7 +49,7 @@ git remote add origin https://github.com/<NEUER-ACCOUNT>/MAIN
 
 > Wenn `/workspaces/MAIN` komplett leer ist (kein Git-Repo), einfach das `mv MAIN MAIN.old` weglassen.
 
-### 3. Push zum neuen GitHub (neuer PAT nötig!)
+### 3. Landschaft vollständig aufsetzen (ein Befehl)
 
 Der alte PAT gehört zum gebannten Account — einmalig pro neuem Account:
 
@@ -58,23 +58,24 @@ Der alte PAT gehört zum gebannten Account — einmalig pro neuem Account:
 2. Im Codespace: `./infra/scripts/auth.sh setup <NEUER-PAT>`
    (alternativ: `LANDSCAPE_PAT` als Codespaces-Secret am neuen Account hinterlegen
    — dann passiert das künftig automatisch).
-3. Pushen + Drive-Backup-Verkettung testen:
+3. Setup laufen lassen:
    ```bash
-   ./infra/scripts/save.sh "restore: from gdrive backup <datum>"
+   bash .devcontainer/setup.sh
    ```
-   → pusht zum neuen GitHub UND sichert automatisch das nächste Bundle nach Drive
-   (rclone-Conf kommt aus dem Secrets-Bundle zurück, siehe Schritt 4).
+   Das stellt automatisch her: Systempakete, opencode, uv, Firefox-Browser-Runtime,
+   rclone, **Secrets-Unlock** (alle API-Keys, rclone-Conf — Passphrase liegt als
+   `config/passphrase` im Bundle), Git-Auth und MCP-Registrierung. LLM-Proxies
+   werden nicht mehr automatisch gestartet. Wichtig: `setup.sh` läuft **vor**
+   dem ersten `save.sh`, damit `rclone.conf` aus dem Secrets-Bundle schon da ist.
 
-### 4. Landschaft vollständig aufsetzen (ein Befehl)
+### 4. Push zum neuen GitHub + Drive-Backup-Verkettung testen
 
 ```bash
-bash .devcontainer/setup.sh
+./infra/scripts/save.sh "restore: from gdrive backup <datum>"
 ```
 
-Das stellt automatisch her: Systempakete, opencode, uv, Firefox-Browser-Runtime,
-rclone, **Secrets-Unlock** (alle API-Keys, rclone-Conf — Passphrase liegt als
-`config/passphrase` im Bundle), Git-Auth und MCP-Registrierung. LLM-Proxies
-werden nicht mehr automatisch gestartet.
+→ pusht zum neuen GitHub UND sichert automatisch das nächste Bundle nach Drive
+(rclone-Conf kommt aus dem Secrets-Bundle, das Schritt 3 entsperrt hat).
 
 Danach: Codespace einmal **Rebuild** (oder weiterarbeiten) — alles läuft wie vorher.
 

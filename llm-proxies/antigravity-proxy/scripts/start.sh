@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# start.sh: Startet antigravity-oauth-proxy (Port 9878) analog zum glm2api-Startweg
-# (früher start-glm2api.sh, seit 2026-10-02 infra/scripts/glm2api.sh).
+# start.sh: Startet antigravity-oauth-proxy (Port 9878) manuell.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -44,8 +43,8 @@ fi
 
 echo "[antigravity-proxy] Starte antigravity-oauth-proxy auf ${HOST}:${PORT}..."
 # HOST explizit setzen: Upstream band hart auf alle Interfaces (":" + port).
-# Der Codespace leitet 9878 per Port-Forward weiter — das funktioniert über
-# Loopback genauso, ist aber nicht aus dem Netz erreichbar.
+# MAIN bindet Loopback-only (kein Port-Forwarding/Autostart mehr) — nicht aus
+# dem Netz erreichbar, lokale Clients funktionieren normal.
 (cd "$DIR" && ADMIN_API_KEY="antigravity-secret-6fe2eaa404e1c91bfa0fec01e74ddcc1" \
   HOST="${HOST}" \
   setsid nohup ./antigravity-oauth-proxy --port "${PORT}" \

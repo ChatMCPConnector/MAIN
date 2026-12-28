@@ -129,10 +129,9 @@ if [ -f "$HOME/.opencode/bin/opencode-bin" ]; then
   echo "    opencode Multi-Client-Wrapper installiert."
 fi
 
-# v2 liest die TUI-Keybinds aus ~/.config/opencode/cli.json (v1 nutzt weiter
-# .opencode/tui.json und ignoriert die Datei). Die Datei wird deshalb schon vor
-# dem Cutover installiert: sie ist der getestete, versionsfeste Stand und
-# verhindert, dass beim Umschalten Keybinds/Maus versehentlich zurueckfallen.
+# v2 liest die TUI-Keybinds aus ~/.config/opencode/cli.json. Die Datei ist der
+# getestete, versionsfeste Stand und verhindert, dass Keybinds/Maus
+# versehentlich zurueckfallen.
 mkdir -p "$HOME/.config/opencode"
 install -m 644 "$REPO_ROOT/config/opencode-cli.json" "$HOME/.config/opencode/cli.json"
 echo "    opencode v2 CLI-Config installiert (~/.config/opencode/cli.json)."
@@ -298,7 +297,9 @@ else
   GO_VERSION="1.25.7"  # gepinnt, entspricht mise.toml im antigravity-proxy
   # --retry: Boot-Netzwerk ist oft transient instabil; ohne Retry blieb der
   # antigravity-proxy bei Rebuilds ohne Go und startete nicht (start.sh
-  # installiert go inzwischen selbst als Fallback).
+  # installiert go inzwischen selbst als Fallback). /tmp/opencode existiert
+  # bei einem frischen Codespace noch nicht → vor dem Download anlegen.
+  mkdir -p /tmp/opencode
   curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o /tmp/opencode/go.tgz \
     && sudo rm -rf /usr/local/go \
     && sudo tar -C /usr/local -xzf /tmp/opencode/go.tgz \
