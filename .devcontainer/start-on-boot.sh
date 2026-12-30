@@ -8,12 +8,13 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Secrets entsperren, falls nötig (z.B. nach Container-Neustart)
 if [ -f "$REPO_ROOT/config/secrets.enc" ] && { [ -n "${LANDSCAPE_PASSPHRASE:-}" ] || [ -f "$REPO_ROOT/config/passphrase" ]; }; then
-  if [ ! -f "$HOME/.config/landscape/tokenrouter.key" ]; then
+  if [ ! -f "$HOME/.config/landscape/tokenrouter.key" ] || [ ! -f "$HOME/.config/landscape/sandbase.key" ]; then
     # SECRETS_NO_PROMPT + </dev/null: derselbe Boot-Hang wie in setup.sh — ohne
     # die beiden Flags kann secrets.sh bei vorhandenem TTY interaktiv nach der
     # Passphrase fragen, und der Boot wartet unsichtbar (Ausgabe geht nach
-    # /dev/null). Der Unlock ist best-effort: fehlt tokenrouter.key, startet
-    # opencode trotzdem (nur der TokenRouter-Provider bleibt unautorisiert).
+    # /dev/null). Der Unlock ist best-effort: fehlen tokenrouter.key oder
+    # sandbase.key, startet opencode trotzdem (nur der jeweilige Provider
+    # bleibt unautorisiert).
     SECRETS_NO_PROMPT=1 bash "$REPO_ROOT/infra/scripts/secrets.sh" unlock </dev/null >/dev/null 2>&1 || true
   fi
 fi

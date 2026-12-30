@@ -38,6 +38,60 @@
           }
         }
       }
+    },
+    "sandbase-free": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "SandBase",
+      "options": {
+        "baseURL": "https://api.sandbase.ai/v1",
+        "apiKey": "{file:~/.config/landscape/sandbase.key}"
+      },
+      "models": {
+        "deepseek/deepseek-v4.1-flash:free": {
+          "name": "DeepSeek V4.1 Flash (free)",
+          "reasoning": true,
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          },
+          "options": {
+            "reasoningEffort": "high"
+          },
+          "variants": {
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "max": {
+              "reasoningEffort": "max"
+            }
+          }
+        },
+        "deepseek/deepseek-v4.1-flash-1214:free": {
+          "name": "DeepSeek V4.1 Flash 1214 (free)",
+          "reasoning": true,
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          },
+          "options": {
+            "reasoningEffort": "high"
+          },
+          "variants": {
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "max": {
+              "reasoningEffort": "max"
+            }
+          }
+        }
+      }
     }
   },
   "providers": {

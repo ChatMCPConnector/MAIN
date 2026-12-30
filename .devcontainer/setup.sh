@@ -179,8 +179,9 @@ if [ -f "$REPO_ROOT/config/secrets.enc" ] && { [ -n "${LANDSCAPE_PASSPHRASE:-}" 
   # eine Eingabe warten lassen. Live am 2026-09-26 belegt: leeres
   # LANDSCAPE_PASSPHRASE -> secrets.sh fragt interaktiv von /dev/tty -> Haenger
   # (im Testblock reproduziert). Fehlt die Passphrase, soll der Build schnell
-  # mit WARN weiterlaufen — der Editor startet auch ohne Unlock; fehlt
-  # tokenrouter.key, bleibt nur der TokenRouter-Provider unautorisiert.
+  # mit WARN weiterlaufen — der Editor startet auch ohne Unlock; fehlen
+  # tokenrouter.key oder sandbase.key, bleiben nur die jeweiligen Provider
+  # unautorisiert.
   UNLOCK_LOG="$(SECRETS_NO_PROMPT=1 bash "$REPO_ROOT/infra/scripts/secrets.sh" unlock </dev/null 2>&1)" \
     && echo "    Secrets automatisch wiederhergestellt." \
     || { echo "    WARN: Auto-Unlock fehlgeschlagen — Secrets fehlen (opencode startet trotzdem, TokenRouter ggf. unautorisiert):"

@@ -56,7 +56,7 @@ ab, wenn der Proxy auf 9878 lauscht.
   (der alte PAT wurde dadurch geleakt und von GitHub revoked).
 - `config/secrets.enc` (+ Manifest): verschlüsseltes Bundle mit
   `pat`, `antigravity-oauth_creds.json`, `env`, `opencode-auth.json`,
-  `rclone.conf`, `tokenrouter.key` → landen beim Unlock unter
+  `rclone.conf`, `tokenrouter.key`, `sandbase.key` → landen beim Unlock unter
   `~/.config/landscape/`, `~/.local/share/opencode/auth.json`, `.env` und
   `~/.config/rclone/`.
 - `./infra/scripts/secrets.sh lock|unlock|status` verwaltet das Bundle.
@@ -81,9 +81,10 @@ ab, wenn der Proxy auf 9878 lauscht.
   wird der Ambient-Token bevorzugt und ein unlesbarer Scope nicht geraten,
   sondern mit Fehler abgebrochen.
 - **Genau eine `{file:...}`-Referenz:** `opencode.json` liest den
-  TokenRouter-Key aus `~/.config/landscape/tokenrouter.key` (von
+  TokenRouter-Key aus `~/.config/landscape/tokenrouter.key` und den
+  SandBase-Key aus `~/.config/landscape/sandbase.key` (beide von
   `secrets.sh lock|unlock` mitgepackt); ein fehlender Key bricht den Start nicht
-  ab, nur der Provider bleibt unautorisiert. `secrets.sh status` und
+  ab, nur der jeweilige Provider bleibt unautorisiert. `secrets.sh status` und
   `opencode-version.sh check` liefern ehrliche Exit-Codes (Gate-tauglich).
   **Secret-Rechte:** alle Secret-Dateien (`config/passphrase`, `config/secrets.enc`,
   `config/secrets.manifest`) stehen auf 600, `.runtime` auf 700;
@@ -98,6 +99,7 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
 |---|---|---|
 | **opencode** | native Free-Modelle (u. a. `deepseek-v4.1-flash-free`, Varianten low/high/max; Rest deaktiviert) | opencode-Account (Free-Modelle ohne Login) |
 | **tokenrouter-free** | `deepseek/deepseek-v4.1-flash-1214-free` (Free-Tier, Varianten low/high/max) | API-Key `~/.config/landscape/tokenrouter.key` per `{file:…}`, liegt im Secrets-Bundle |
+| **sandbase-free** | `deepseek/deepseek-v4.1-flash:free`, `deepseek/deepseek-v4.1-flash-1214:free` (Free-Modelle, Varianten low/high/max) | API-Key `~/.config/landscape/sandbase.key` per `{file:…}`, liegt im Secrets-Bundle |
 
 - **Der Provider heißt absichtlich `tokenrouter-free`, nicht `tokenrouter`:**
   models.dev kennt `tokenrouter` mit dem kompletten Pay-as-you-go-Katalog
