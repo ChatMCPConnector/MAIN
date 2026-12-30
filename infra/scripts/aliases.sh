@@ -12,7 +12,7 @@ alias ll='ls -lah'
 alias gdrive='bash /workspaces/MAIN/infra/scripts/gdrive-backup.sh'
 alias ocver='bash /workspaces/MAIN/infra/scripts/opencode-version.sh'
 alias csecret='bash /workspaces/MAIN/infra/scripts/codespace-secret.sh'
-alias sandbase-sync='python3 /workspaces/MAIN/infra/scripts/sandbase-sync-models.py'
+alias models-sync='python3 /workspaces/MAIN/infra/scripts/free-models-sync.py'
 
 # Kein autosave-Alias mehr (Nutzerentscheidung 2026-09-27): er committete und
 # pushte unabhaengig vom Arbeitsgang. Gesichert wird jetzt ausdruecklich per

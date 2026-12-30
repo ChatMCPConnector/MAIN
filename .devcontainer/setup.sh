@@ -190,16 +190,16 @@ elif [ -f "$REPO_ROOT/config/secrets.enc" ]; then
   echo "    Bundle vorhanden, keine Passphrase. Entsperren mit: ./infra/scripts/secrets.sh unlock"
 fi
 
-echo "==> [landscape] SandBase-Free-Modelle synchronisieren (best-effort)..."
-if [ -s "$HOME/.config/landscape/sandbase.key" ] && [ -f "$REPO_ROOT/.opencode/opencode.json" ]; then
-  if SYNC_OUT="$("$REPO_ROOT/infra/scripts/timeout.sh" run 45 python3 "$REPO_ROOT/infra/scripts/sandbase-sync-models.py" </dev/null 2>&1)"; then
-    echo "    SandBase-Modelle abgeglichen."
+echo "==> [landscape] Free-Modelle (SandBase + TokenRouter) synchronisieren (best-effort)..."
+if [ -s "$HOME/.config/landscape/sandbase.key" ] && [ -s "$HOME/.config/landscape/tokenrouter.key" ] && [ -f "$REPO_ROOT/.opencode/opencode.json" ]; then
+  if SYNC_OUT="$("$REPO_ROOT/infra/scripts/timeout.sh" run 45 python3 "$REPO_ROOT/infra/scripts/free-models-sync.py" </dev/null 2>&1)"; then
+    echo "    Free-Modelle abgeglichen."
     printf '%s\n' "$SYNC_OUT" | sed 's/^/      /'
   else
-    echo "    WARN: SandBase-Modell-Sync fehlgeschlagen (Config unveraendert)."
+    echo "    WARN: Free-Modell-Sync fehlgeschlagen (Config unveraendert)."
   fi
 else
-  echo "    SKIP: sandbase.key oder opencode.json fehlt."
+  echo "    SKIP: sandbase.key, tokenrouter.key oder opencode.json fehlt."
 fi
 
 echo "==> [landscape] .env prüfen..."

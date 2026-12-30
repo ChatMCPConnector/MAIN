@@ -19,10 +19,10 @@ if [ -f "$REPO_ROOT/config/secrets.enc" ] && { [ -n "${LANDSCAPE_PASSPHRASE:-}" 
   fi
 fi
 
-# SandBase-Free-Modelle mit der API abgleichen (best-effort, blockiert max. 45s;
-# bei API-Fehler bleibt die Config unveraendert).
-if [ -f "$REPO_ROOT/.opencode/opencode.json" ] && [ -s "$HOME/.config/landscape/sandbase.key" ]; then
-  "$REPO_ROOT/infra/scripts/timeout.sh" run 45 python3 "$REPO_ROOT/infra/scripts/sandbase-sync-models.py" --quiet </dev/null >/dev/null 2>&1 || true
+# Free-Modelle (SandBase + TokenRouter) mit den APIs abgleichen (best-effort,
+# blockiert max. 45s; bei API-Fehler bleibt die Config unveraendert).
+if [ -f "$REPO_ROOT/.opencode/opencode.json" ] && [ -s "$HOME/.config/landscape/sandbase.key" ] && [ -s "$HOME/.config/landscape/tokenrouter.key" ]; then
+  "$REPO_ROOT/infra/scripts/timeout.sh" run 45 python3 "$REPO_ROOT/infra/scripts/free-models-sync.py" --quiet </dev/null >/dev/null 2>&1 || true
 fi
 
 # Kein autosave-daemon (siehe setup.sh, Nutzerentscheidung 2026-09-27).
