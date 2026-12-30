@@ -190,6 +190,18 @@ elif [ -f "$REPO_ROOT/config/secrets.enc" ]; then
   echo "    Bundle vorhanden, keine Passphrase. Entsperren mit: ./infra/scripts/secrets.sh unlock"
 fi
 
+echo "==> [landscape] SandBase-Free-Modelle synchronisieren (best-effort)..."
+if [ -s "$HOME/.config/landscape/sandbase.key" ] && [ -f "$REPO_ROOT/.opencode/opencode.json" ]; then
+  if SYNC_OUT="$("$REPO_ROOT/infra/scripts/timeout.sh" run 45 python3 "$REPO_ROOT/infra/scripts/sandbase-sync-models.py" </dev/null 2>&1)"; then
+    echo "    SandBase-Modelle abgeglichen."
+    printf '%s\n' "$SYNC_OUT" | sed 's/^/      /'
+  else
+    echo "    WARN: SandBase-Modell-Sync fehlgeschlagen (Config unveraendert)."
+  fi
+else
+  echo "    SKIP: sandbase.key oder opencode.json fehlt."
+fi
+
 echo "==> [landscape] .env prüfen..."
 if [ ! -f "$REPO_ROOT/.env" ] && [ -f "$REPO_ROOT/.env.example" ]; then
   echo "    HINWEIS: $REPO_ROOT/.env fehlt. Bei Bedarf anlegen: cp .env.example .env"

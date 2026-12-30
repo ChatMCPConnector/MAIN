@@ -108,6 +108,16 @@ Provider (`opencode.json`, Default `opencode/deepseek-v4.1-flash-free#max`):
   `https://api.tokenrouter.com/v1`, Modell Free-Tier (`$0/1M`). **Key-Pflicht:**
   im TokenRouter-Console **keine IP-Restriction** setzen — sonst
   `403 IP_NOT_ALLOWED`.
+- **SandBase-Sync (`sandbase-sync-models.py`):** hält `provider.sandbase-free.models`
+  automatisch aktuell. Der Scan holt `GET /v1/models?type=llm` plus Details je
+  Modell und behält nur `enabled`, `type=llm` und Preis `0` (Prompt und
+  Completion). Neue Free-Modelle werden mit Standard-Template ergänzt
+  (`reasoning`, Varianten low/high/max, Limits 1.048.576/32.768), weggefallene
+  oder kostenpflichtig gewordene entfernt (Kostenschutz), bestehende Einträge
+  bleiben unverändert. Bei API-Fehler wird nichts geschrieben. Läuft
+  best-effort in `setup.sh` und `start-on-boot.sh` (Timeout 45 s, nur wenn
+  `sandbase.key` da ist) sowie manuell per `sandbase-sync` bzw.
+  `--check` (Exit 1 bei Abweichung) / `--quiet`.
 - **Antigravity ist kein opencode-Provider mehr** (Google-Upstream antwortet
   mit `403 SUBSCRIPTION_REQUIRED`): `provider.antigravity` und der
   Sidebar-Quota-Block sind entfernt. Der Code unter
@@ -327,8 +337,8 @@ antigravity-proxy-Code liegt im Repo.
 
 | Event | Mechanismus | Wirkung |
 |---|---|---|
-| Codespace-**Neuerstellung** (Rebuild) | `postCreateCommand` → `setup.sh` | Voll-Setup: Pakete, opencode, uv, Secrets-Unlock, Git-Auth, Browser, MCP-Registrierung (keine LLM-Proxies, kein opencode-Server, keine Watchdogs) |
-| Codespace-**Resume** (Stopp→Start, Idle/Über Nacht) | `postStartCommand` → `start-on-boot.sh` | Secrets-Unlock bei Bedarf (`tokenrouter.key` fehlt); sonst nichts |
+| Codespace-**Neuerstellung** (Rebuild) | `postCreateCommand` → `setup.sh` | Voll-Setup: Pakete, opencode, uv, Secrets-Unlock, SandBase-Free-Modelle synchronisieren (best-effort), Git-Auth, Browser, MCP-Registrierung (keine LLM-Proxies, kein opencode-Server, keine Watchdogs) |
+| Codespace-**Resume** (Stopp→Start, Idle/Über Nacht) | `postStartCommand` → `start-on-boot.sh` | Secrets-Unlock bei Bedarf (`tokenrouter.key`/`sandbase.key` fehlt) + SandBase-Modell-Sync (best-effort, max. 45 s); sonst nichts |
 | Laufzeit (opencode v2) | Managed Service von opencode | Startet bei Bedarf mit der opencode-CLI/TUI selbst; dynamischer Loopback-Port, kein fester Port, kein Daemon aus diesem Repo |
 | Laufzeit (manuelle Dienste) | `llm-proxies/antigravity-proxy/scripts/start.sh` / `infra/scripts/browser-start.sh` | Nur auf ausdrücklichen Aufruf; `antigravity-proxy` (`9878`) und Browser/VNC (`6082`/`5920`) sind unten dokumentiert |
 
